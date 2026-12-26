@@ -615,13 +615,13 @@ function stage(s,on){
 // ---- trang phục nhân vật (tự vẽ): mỗi món chọn riêng ----
 const HAIRS=[['Mái lệch','fringe'],['Đuôi ngựa','pony'],['Tóc dài','long'],['Tóc ngắn','short'],['Hai chùm','twin'],['Tóc dựng','spiky'],['Búi cao','bun'],['Tóc bob','bob']];
 const COLORS=[['Khói','#7d7987'],['Hồng đào','#f28fb0'],['Đen','#1d1720'],['Nâu đậm','#33261f'],['Tím','#b79cff'],['Bạc hà','#5ff0d0'],['Hạt dẻ','#8a4f2d'],['Đỏ đồng','#a4452c']];
-const TOPS=[['Jacket xanh','jacket','#24427c','#6f93d6'],['Hoodie đào','hoodie','#ffe3c2','#ff8a5c'],['Áo dài đỏ','aodai','#d62839','#ffd54a'],['Hoodie vàng','hoodie','#f2b705','#1d1d24'],['Váy idol','dress','#f7f4ff','#2bc4c9'],['Áo neon','tee','#17131f','#c6ff5e'],['Áo thể thao','track','#4ecb9c','#fff'],['Áo măng tô','coat','#7a2440','#f1e3cf']];
-const PANTS=[['Xanh navy','#24427c'],['Jean','#4d6fa8'],['Lụa trắng','#fff6e8'],['Rêu','#5b6b45'],['Chân trần','#ffd9bd'],['Xám than','#2b2738'],['Xanh lá','#2f7d66'],['Tím than','#2e2430']];
-const SHOES=[['Boots vàng','boots','#f5c518'],['Sneaker trắng','low','#fff'],['Giày đỏ','low','#d62839'],['Boots kem','boots','#e9e4d8'],['Boots ngọc','boots','#2bc4c9'],['Sneaker neon','low','#c6ff5e'],['Boots nâu','boots','#4a2f22'],['Boots đen','boots','#1d1d24']];
+const TOPS=[['Jacket xanh','jacket','#24427c','#6f93d6'],['Hoodie đào','hoodie','#ffe3c2','#ff8a5c'],['Áo dài đỏ','aodai','#d62839','#ffd54a'],['Hoodie vàng','hoodie','#f2b705','#1d1d24'],['Váy idol','dress','#f7f4ff','#2bc4c9'],['Áo neon','tee','#17131f','#c6ff5e'],['Áo thể thao','track','#4ecb9c','#fff'],['Áo măng tô','coat','#7a2440','#f1e3cf'],['Áo lữ khách','voyager','#1f6f78','#efe6d2']];
+const PANTS=[['Xanh navy','#24427c'],['Jean','#4d6fa8'],['Lụa trắng','#fff6e8'],['Rêu','#5b6b45'],['Chân trần','#ffd9bd'],['Xám than','#2b2738'],['Xanh lá','#2f7d66'],['Tím than','#2e2430'],['Vải kaki','#8c7a5b']];
+const SHOES=[['Boots vàng','boots','#f5c518'],['Sneaker trắng','low','#fff'],['Giày đỏ','low','#d62839'],['Boots kem','boots','#e9e4d8'],['Boots ngọc','boots','#2bc4c9'],['Sneaker neon','low','#c6ff5e'],['Boots nâu','boots','#4a2f22'],['Boots đen','boots','#1d1d24'],['Boots da','boots','#7b4a2b']];
 const HATS=[['Không mũ',''],['Khăn vành','khan','#ffd54a'],['Mũ lưỡi trai','cap','#d1403f'],['Tai nghe','phones','#c6ff5e'],['Mũ beret','beret','#f1e3cf']];
 // thứ tự mã: tóc, màu tóc, áo, quần, giày, mũ
 const PARTS=[['Tóc',HAIRS],['Màu tóc',COLORS],['Áo',TOPS],['Quần',PANTS],['Giày',SHOES],['Mũ',HATS]];
-const SETS=[['Smoke Jacket','0-0-0-0-0-0'],['Peach Hoodie','1-1-1-1-1-0'],['Áo Dài Tết','2-2-2-2-2-1'],['Street Cap','3-3-3-3-3-2'],['Stage Idol','4-4-4-4-4-0'],['Neon DJ','5-5-5-5-5-3'],['Mint Track','6-6-6-6-1-0'],['Winter Coat','7-7-7-7-6-4']];
+const SETS=[['Smoke Jacket','0-0-0-0-0-0'],['Peach Hoodie','1-1-1-1-1-0'],['Áo Dài Tết','2-2-2-2-2-1'],['Street Cap','3-3-3-3-3-2'],['Stage Idol','4-4-4-4-4-0'],['Neon DJ','5-5-5-5-5-3'],['Mint Track','6-6-6-6-1-0'],['Winter Coat','7-7-7-7-6-4'],['Lữ Khách','3-6-8-8-8-0']];
 // nhận cả mã mới lẫn số bộ đồ kiểu cũ; dữ liệu lạ thì về mặc định
 function avCode(v){
   const s=String(v);
@@ -661,6 +661,13 @@ function clothes(a,dx,hy){
     line(t,3,dx-10,hy-26,dx+10,hy-26);line('#ff5ca8',3,dx-10,hy-19,dx+10,hy-19);
   }else if(a.wear==='track'){
     line(t,2,dx,hy-40,dx,hy-4);for(const d of [-1,1])line(t,2,dx+d*10,hy-37,dx+d*10,hy-6);
+  }else if(a.wear==='voyager'){ // áo lữ khách: choàng lệch một vai, đai chéo, khăn thắt lưng
+    const sway=Math.sin(performance.now()/200)*3;
+    av_poly(t,dx-13,hy-41,dx+2,hy-41,dx-12,hy-20,dx-23-sway,hy-14);
+    line('#c9643b',4,dx+10,hy-39,dx-9,hy-9);av_disc('#ffd9a0',dx+1,hy-24,2.6);
+    line('#c9643b',7,dx-11,hy-8,dx+11,hy-8);
+    av_poly('#c9643b',dx+6,hy-8,dx+13,hy-8,dx+18+sway,hy+17,dx+9+sway,hy+14);
+    for(const y of [-31,-27])line(t,2,dx+13,hy+y,dx+20,hy+y+4);
   }else if(a.wear==='coat'){
     av_poly(a.top,dx-12,hy-20,dx+12,hy-20,dx+20,hy+18,dx-20,hy+18);
     for(const y of [-22,-11,0])av_disc(t,dx,hy+y,2.2);
