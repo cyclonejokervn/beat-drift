@@ -794,6 +794,35 @@ let cast=[],lastT=0;
 function newCast(){
   cast=[{you:true,name:'YOU',hair:'#7d7987',top:'#24427c'},...bots].map((who,i)=>{const [x,y,k]=SLOTS[i];return{who,slot:i,x,y,k}});
 }
+// vòng sáng dưới chân: có từ 50 combo, mỗi 50 combo lóe lên và đẹp hơn, mất combo thì tắt
+function aura(c,combo,P){
+  const tier=Math.floor((combo||0)/50);
+  if(tier>(c.tier||0))c.flashAt=P;
+  c.tier=tier;
+  if(!tier)return;
+  const lv=Math.min(tier,5),t=P/1000,f=Math.max(0,1-(P-c.flashAt)/800),R=(36+lv*5)*c.k;
+  const col=lv>4?`hsl(${t*120%360},100%,68%)`:['#7fe9ff','#c6ff5e','#ffd54a','#ff7ad9'][lv-1];
+  const ring=(r,w,a=1)=>{g.globalAlpha=a;g.lineWidth=w;g.beginPath();g.ellipse(c.x,c.y,r,r*.24,0,0,7);g.stroke()};
+  g.save();g.strokeStyle=g.fillStyle=col;g.shadowColor=col;g.shadowBlur=10+lv*3;
+  g.globalAlpha=.18+lv*.03+.05*Math.sin(t*5);g.beginPath();g.ellipse(c.x,c.y,R,R*.24,0,0,7);g.fill();
+  ring(R,3);
+  if(lv>=2)ring(R*.72,2,.9);
+  if(lv>=3){g.setLineDash([8,7]);g.lineDashOffset=-t*40;ring(R*1.18,2.5);g.setLineDash([])}
+  if(lv>=4){ // cột sáng bốc lên
+    const h=110*c.k,gr=g.createLinearGradient(0,c.y,0,c.y-h);gr.addColorStop(0,col);gr.addColorStop(1,'transparent');
+    g.globalAlpha=.2;g.fillStyle=gr;g.fillRect(c.x-R*.8,c.y-h,R*1.6,h);g.fillStyle=col;
+  }
+  for(let i=0;i<(lv-1)*5;i++){ // đốm sáng bay lên quanh chân
+    const p=(t*.7+i*.37)%1,a=i*2.4+t;
+    g.globalAlpha=1-p;g.beginPath();g.arc(c.x+Math.cos(a)*R,c.y+Math.sin(a)*R*.24-p*(30+lv*14)*c.k,(1.5+lv*.3)*c.k,0,7);g.fill();
+  }
+  if(f){ // lóe sáng khi vừa đạt mốc
+    ring(R*(1+(1-f)*2),3+f*7,f);
+    g.globalAlpha=f*.7;g.beginPath();g.ellipse(c.x,c.y,R*(1.4-f*.4),R*.34,0,0,7);g.fill();
+    for(let i=0;i<12;i++){const a=i*Math.PI/6,r=R*(1.1+(1-f));g.globalAlpha=f;g.lineWidth=3;g.beginPath();g.moveTo(c.x+Math.cos(a)*r*.6,c.y+Math.sin(a)*r*.18);g.lineTo(c.x+Math.cos(a)*r,c.y+Math.sin(a)*r*.3-30*(1-f));g.stroke()}
+  }
+  g.restore();
+}
 function troupe(s,P){
   if(!cast.length){bots=newBots();newCast()}
   const pts=c=>c.who.you?score:c.who.score;
@@ -806,6 +835,8 @@ function troupe(s,P){
   for(const c of cast){const [x,y,k]=SLOTS[c.slot];c.x+=(x-c.x)*ease;c.y+=(y-c.y)*ease;c.k+=(k-c.k)*ease}
   for(const c of [...cast].sort((a,b)=>a.y-b.y)){ // ai đứng gần thì vẽ sau
     const {who}=c,move=who.you?(P-pose.at<320?pose.d:-1):(P-who.at<300?who.pose:-1);
+    // bot không có vòng sáng; người chơi thật thì có
+    if(who.you||who.av!=null)aura(c,st==='menu'||st==='fail'?0:who.you?combo:who.combo,P);
     dancer(s,c.x,c.y,c.k,who.hair,who.top,move,who.you||who.av!=null,who.you?myAv:who.av);
     const ty=c.y-150*c.k;
     if(st!=='menu'){
