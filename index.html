@@ -923,7 +923,7 @@ function draw(){
       const total=notes.length+notes.filter(n=>n.end).length,acc=(count[0]+count[1]*.75+count[2]*.45+count[3]*.15)/total;
       text(acc>.95?'RANK S':acc>.85?'RANK A':acc>.7?'RANK B':acc>.5?'RANK C':'RANK D',360,110,38,'#c6ff5e');
       ['Score: '+score,'Max combo: '+best,'Perfect: '+count[0],'Great: '+count[1],'Cool: '+count[2],'Bad: '+count[3],'Miss: '+count[4]].forEach((m,i)=>text(m,360,150+i*25,14,'#f4ecff'));
-      text('Room place: '+([score,...bots.map(b=>b.score)].filter(v=>v>score).length+1)+' of 4   ·   Enter to play again',360,350,12,'#b3a0d6');
+      text('Room place: '+([score,...bots.map(b=>b.score)].filter(v=>v>score).length+1)+' of '+(bots.length+1)+'   ·   Enter to play again',360,350,12,'#b3a0d6');
     }
   }
   requestAnimationFrame(draw);
@@ -963,4 +963,6 @@ $('pause').onclick=e=>{e.target.blur();pause()};
 draw();
 </script>
 
+<script src="peerjs.min.js"></script>
+<script src="online.js"></script>
 </html>
