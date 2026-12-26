@@ -33,7 +33,7 @@ p{color:var(--dim);line-height:1.7}
   <label><span>Scroll speed: <b id="sv"></b></span><input id="speed" type="range" min="140" max="1200" step="20" value="240"></label>
   <label><span>Audio offset: <b id="ov"></b></span><input id="off" type="range" min="-200" max="300" step="10" value="0"></label>
   <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option></select></label>
-  <button id="start">Start</button><button id="pause">Pause</button>
+  <button id="avatar">Avatar</button><button id="start">Start</button><button id="pause">Pause</button>
 </div>
 <div class="opts" id="presets" role="group" aria-label="Speed presets">
   <button data-v="240">x1</button><button data-v="360">x1.5</button><button data-v="480">x2</button><button data-v="720">x3</button><button data-v="960">x4</button><button data-v="1200">x5</button>
@@ -43,7 +43,8 @@ p{color:var(--dim);line-height:1.7}
 <p>Hit each arrow as it reaches the line at the top. Use ← ↓ ↑ → or A S W D. For a long bar, hold the key, then let go when the end arrow reaches the line. Letting go too early or too late is a Miss. Press two keys together for two arrows on one row. Enter starts, P pauses, 1 to 6 change scroll speed.<br><b>Expert</b> adds more arrows. <b>Bad</b> and <b>Miss</b> break your combo and drain HP; <b>Perfect</b> and <b>Great</b> restore it. The song ends if HP runs out. Whoever leads the score dances center stage. Pick a stage from the Stage menu. Finish a whole song without Bad or Miss for a full combo fireworks show. If you keep getting <b>Late</b>, raise the audio offset; if <b>Early</b>, lower it.</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),g=$('c').getContext('2d');
+const $=id=>document.getElementById(id),g0=$('c').getContext('2d');
+let g=g0;
 const COL=['#ff5da2','#5ee0ff','#c6ff5e','#ffc857'],LX=[46,108,170,232],HY=62;
 const SONGS=[
  {bpm:100,root:220,chords:[0,-4,-9,-2],seed:7},
@@ -611,19 +612,114 @@ function stage(s,on){
   ({beach,school,street,roof,tet,sky,castle,winter,inari})[map](s,on,bp,hit,performance.now()/1000);
   g.restore();
 }
+// ---- trang phục nhân vật (tự vẽ) ----
+const AVATARS=[
+  {name:'Smoke Jacket',hair:'#7d7987',style:'fringe',wear:'jacket',top:'#24427c',pants:'#24427c',shoes:'boots',shoe:'#f5c518'},
+  {name:'Peach Hoodie',hair:'#f28fb0',style:'pony',wear:'hoodie',top:'#ffe3c2',pants:'#4d6fa8',shoe:'#fff',trim:'#ff8a5c'},
+  {name:'Áo Dài Tết',hair:'#1d1720',style:'long',wear:'aodai',top:'#d62839',pants:'#fff6e8',shoe:'#d62839',trim:'#ffd54a',hat:'khan'},
+  {name:'Street Cap',hair:'#33261f',style:'short',wear:'hoodie',top:'#f2b705',pants:'#5b6b45',shoes:'boots',shoe:'#e9e4d8',trim:'#1d1d24',hat:'cap',cap:'#d1403f'},
+  {name:'Stage Idol',hair:'#b79cff',style:'twin',wear:'dress',top:'#f7f4ff',pants:'#ffd9bd',shoes:'boots',shoe:'#2bc4c9',trim:'#2bc4c9'},
+  {name:'Neon DJ',hair:'#5ff0d0',style:'spiky',wear:'tee',top:'#17131f',pants:'#2b2738',shoe:'#c6ff5e',trim:'#c6ff5e',hat:'phones'},
+  {name:'Mint Track',hair:'#8a4f2d',style:'bun',wear:'track',top:'#4ecb9c',pants:'#2f7d66',shoe:'#fff',trim:'#fff'},
+  {name:'Winter Coat',hair:'#a4452c',style:'bob',wear:'coat',top:'#7a2440',pants:'#2e2430',shoes:'boots',shoe:'#4a2f22',trim:'#f1e3cf',hat:'beret',cap:'#f1e3cf'},
+];
+const avIndex=v=>AVATARS[v]?+v:0;
+let myAv=0;try{myAv=avIndex(localStorage.getItem('bd-avatar'))}catch(e){}
+function av_poly(c,...p){g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()}
+function av_disc(c,x,y,rx,ry=rx,rot=0,a=0,z=Math.PI*2){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,a,z);g.fill()}
+function clothes(a,dx,hy){
+  const t=a.trim;
+  if(a.wear==='jacket'){
+    const flap=Math.sin(performance.now()/160)*3;
+    for(const d of [-1,1])av_poly(a.top,dx+d*5,hy-38,dx+d*14,hy-34,dx+d*(17+flap),hy+5,dx+d*5,hy-1);
+    av_poly('#0d0d12',dx-7,hy-40,dx+7,hy-40,dx+4,hy-2,dx-4,hy-2);
+    for(const d of [-1,1])line('#6f93d6',2,dx+d*8,hy-41,dx+d*4,hy-3);
+  }else if(a.wear==='hoodie'){
+    line(t,3,dx-9,hy-40,dx,hy-32,dx+9,hy-40);
+    for(const d of [-1,1])line(t,1.5,dx+d*3,hy-33,dx+d*4,hy-20);
+    av_poly(t,dx-10,hy-9,dx+10,hy-9,dx+7,hy-17,dx-7,hy-17);
+  }else if(a.wear==='aodai'){
+    const sway=Math.sin(performance.now()/220)*3;
+    av_poly(a.top,dx-12,hy-12,dx-1,hy-12,dx-3+sway,hy+30,dx-19+sway,hy+26);
+    av_poly(a.top,dx+1,hy-12,dx+12,hy-12,dx+19+sway,hy+26,dx+3+sway,hy+30);
+    line(t,3,dx-7,hy-41,dx+7,hy-41);line(t,1.5,dx,hy-40,dx+10,hy-27,dx+11,hy-8);
+    for(const [x,y] of [[-6,-22],[3,-12],[-5,-4]])av_disc(t,dx+x,hy+y,2.4);
+  }else if(a.wear==='dress'){
+    av_poly(a.top,dx-11,hy-14,dx+11,hy-14,dx+27,hy+10,dx-27,hy+10);
+    line(t,4,dx-27,hy+9,dx+27,hy+9);line(t,5,dx-11,hy-14,dx+11,hy-14);
+    av_poly(t,dx,hy-34,dx-9,hy-39,dx-9,hy-29);av_poly(t,dx,hy-34,dx+9,hy-39,dx+9,hy-29);
+  }else if(a.wear==='tee'){
+    line(t,3,dx-10,hy-26,dx+10,hy-26);line('#ff5ca8',3,dx-10,hy-19,dx+10,hy-19);
+  }else if(a.wear==='track'){
+    line(t,2,dx,hy-40,dx,hy-4);for(const d of [-1,1])line(t,2,dx+d*10,hy-37,dx+d*10,hy-6);
+  }else if(a.wear==='coat'){
+    av_poly(a.top,dx-12,hy-20,dx+12,hy-20,dx+20,hy+18,dx-20,hy+18);
+    for(const y of [-22,-11,0])av_disc(t,dx,hy+y,2.2);
+    line(t,8,dx-10,hy-40,dx+10,hy-40);line(t,7,dx+6,hy-39,dx+10,hy-18);
+  }
+}
+function hairBack(a,dx,hy,b){
+  const c=a.hair;
+  if(a.style==='long')av_poly(c,dx-21,hy-68,dx+21,hy-68,dx+24,hy-30+b*3,dx-24,hy-30+b*3);
+  if(a.style==='pony')av_disc(c,dx+24,hy-56+b*4,9,19,-.45);
+  if(a.style==='twin')for(const d of [-1,1])av_disc(c,dx+d*27,hy-48+b*4,8,23,d*-.3);
+  if(a.style==='bun')av_disc(c,dx,hy-87,11);
+}
+function head(a,dx,hy,b){
+  const c=a.hair;g.fillStyle=c;
+  if(a.style==='fringe'){
+    g.beginPath();g.arc(dx,hy-64,22,Math.PI*.9,Math.PI*2.1);g.fill();
+    for(const d of [-1,1])av_disc(c,dx+d*19,hy-59,6,12,d*-.2);
+    g.fillStyle=c;g.beginPath();g.moveTo(dx-20,hy-74);g.quadraticCurveTo(dx,hy-92,dx+20,hy-72);
+    for(const [x,y] of [[19,-60],[13,-69],[8,-61],[3,-70],[-4,-62],[-8,-72],[-18,-58]])g.lineTo(dx+x,hy+y+(x<10?b:0));
+    g.closePath();g.fill();
+    line('#b9b5c2',1.5,dx-12,hy-80,dx-1,hy-85,dx+10,hy-80);line('#b9b5c2',1.5,dx-13,hy-74,dx-6,hy-66);line('#b9b5c2',1.5,dx+2,hy-77,dx+7,hy-65);
+  }else{
+    av_disc(c,dx,hy-65,21,21,0,Math.PI*.95,Math.PI*2.05);
+    if(a.style==='spiky')for(const [x,y] of [[-18,-84],[-7,-93],[6,-94],[18,-85]])av_poly(c,dx+x-7,hy-76,dx+x,hy+y,dx+x+7,hy-76);
+    if(a.style==='bob'||a.style==='long')for(const d of [-1,1])av_disc(c,dx+d*18,hy-57,6,15,d*-.15);
+    if(a.style!=='spiky')av_poly(c,dx-19,hy-72,dx+19,hy-72,dx+10,hy-68,dx+2,hy-73,dx-8,hy-67);
+    if(a.style==='pony'||a.style==='twin')for(const d of a.style==='twin'?[-1,1]:[1])av_disc(a.trim,dx+d*19,hy-70,4);
+  }
+  if(a.hat==='khan'){g.strokeStyle=a.trim;g.lineWidth=8;g.beginPath();g.arc(dx,hy-64,23,Math.PI*1.08,Math.PI*1.92);g.stroke()}
+  if(a.hat==='cap'){av_disc(a.cap,dx,hy-70,21,17,0,Math.PI,Math.PI*2);line(a.cap,5,dx+4,hy-70,dx+31,hy-69);av_disc('#fff',dx,hy-80,3.5)}
+  if(a.hat==='beret'){av_disc(a.cap,dx+4,hy-80,24,10,.15);av_disc(a.cap,dx+7,hy-91,3)}
+  if(a.hat==='phones'){g.strokeStyle='#e9e4f5';g.lineWidth=4;g.beginPath();g.arc(dx,hy-62,25,Math.PI,Math.PI*2);g.stroke();for(const d of [-1,1]){av_disc('#e9e4f5',dx+d*23,hy-58,6,10);av_disc(a.trim,dx+d*24,hy-58,3,5)}}
+}
+// bảng chọn avatar; trả về true nếu người chơi bấm xác nhận
+function pickAvatar(okText='Chọn'){
+  return new Promise(done=>{
+    const d=document.createElement('dialog');
+    d.style.cssText='background:#2a1750;color:#f4ecff;border:1px solid #b3a0d6;border-radius:12px;padding:16px;width:min(560px,92vw);box-sizing:border-box';
+    d.innerHTML='<h2 style="margin:0 0 10px;font-size:18px">Chọn avatar</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button value="x">Đóng</button><button value="ok"></button></div>';
+    const grid=d.querySelector('div'),ok=d.querySelector('[value=ok]');ok.textContent=okText;
+    let sel=myAv;const cards=AVATARS.map((a,i)=>{
+      const b=document.createElement('button'),cv=document.createElement('canvas');
+      b.style.cssText='padding:4px';cv.width=200;cv.height=260;cv.style.cssText='width:100px;height:130px;display:block;margin:auto';
+      b.append(cv,a.name);b.onclick=()=>{sel=i;mark()};grid.append(b);return cv;
+    });
+    const mark=()=>[...grid.children].forEach((b,i)=>{b.style.outline=i===sel?'3px solid #c6ff5e':'';b.setAttribute('aria-pressed',i===sel)});
+    let raf;const paint=()=>{const main=g;cards.forEach((cv,i)=>{g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,100,130);dancer(null,50,124,.8,'',"",-1,true,i)});g=main;raf=requestAnimationFrame(paint)};
+    const close=yes=>{cancelAnimationFrame(raf);if(yes){myAv=sel;try{localStorage.setItem('bd-avatar',sel)}catch(e){}}d.close();d.remove();done(yes)};
+    d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('cancel',e=>{e.preventDefault();close(false)});
+    d.querySelector('[value=x]').onclick=()=>close(false);ok.onclick=()=>close(true);
+    document.body.append(d);d.showModal();mark();paint();
+  });
+}
 // nhân vật chibi tự vẽ; pose: 0 trái, 1 xuống, 2 lên, 3 phải, -1 nhún theo nhịp
-function dancer(s,x,y,k,hair,top,pose,me){
+function dancer(s,x,y,k,hair,top,pose,me,av){
+  const A=me?AVATARS[avIndex(av??myAv)]:null;if(A)top=A.top;
   const bp=st==='play'?beatPos(s):0,b=Math.abs(Math.sin(bp*Math.PI)),sw=Math.floor(bp)%2?1:-1;
   g.save();g.translate(x,y);
   g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,0,30*k,7*k,0,0,7);g.fill();
   g.scale(k,k);
   const dx=pose===0?-16:pose===3?16:st==='play'?sw*b*5:0,dy=b*5+(pose===1?16:0)-(pose===2?20:0);
   const hy=-52+dy,lift=pose===2?-18:0,kn=pose===1?18:6;
-  const pants=me?'#24427c':'#2a2250';
+  const pants=A?A.pants:'#2a2250';
   line(pants,10,dx-5,hy,-kn-6,-24+dy*.3+lift,-14,-4+lift);
   line(pants,10,dx+5,hy,kn+6,-24+dy*.3+lift,14,-4+lift);
-  if(me)for(const d of [-1,1]){line('#f5c518',12,d*13,-14+lift,d*14,-4+lift);line('#f5c518',9,d*14,-3+lift,d*20,-3+lift);line('#8a6a00',2,d*9,0+lift,d*22,0+lift)}
-  else{line('#fff',8,-18,-3+lift,-11,-3+lift);line('#fff',8,11,-3+lift,18,-3+lift)}
+  if(A&&A.shoes==='boots')for(const d of [-1,1]){line(A.shoe,12,d*13,-14+lift,d*14,-4+lift);line(A.shoe,9,d*14,-3+lift,d*20,-3+lift);line('rgba(0,0,0,.35)',2,d*9,0+lift,d*22,0+lift)}
+  else{const c=A?A.shoe:'#fff';line(c,8,-18,-3+lift,-11,-3+lift);line(c,8,11,-3+lift,18,-3+lift)}
   const arm=[[-40,-4,22,12],[-28,24,28,24],[-28,-42,28,-42],[-22,12,40,-4]][pose]||[-28,6-sw*18,28,6+sw*18];
   const sy=hy-30;
   for(const [side,i] of [[-1,0],[1,2]]){
@@ -631,24 +727,11 @@ function dancer(s,x,y,k,hair,top,pose,me){
     line(top,8,dx+side*9,sy,(dx+side*9+hx)/2+side*4,(sy+yy)/2+5);line('#ffd9bd',6,(dx+side*9+hx)/2+side*4,(sy+yy)/2+5,hx,yy);
   }
   line(top,24,dx,hy-28,dx,hy-6);
-  if(me){
-    const flap=Math.sin(performance.now()/160)*3+(pose>=0?5:0);
-    for(const d of [-1,1]){
-      g.fillStyle=top;g.beginPath();g.moveTo(dx+d*5,hy-38);g.lineTo(dx+d*14,hy-34);g.lineTo(dx+d*(17+flap),hy+5);g.lineTo(dx+d*5,hy-1);g.fill();
-    }
-    g.fillStyle='#0d0d12';g.beginPath();g.moveTo(dx-7,hy-40);g.lineTo(dx+7,hy-40);g.lineTo(dx+4,hy-2);g.lineTo(dx-4,hy-2);g.fill();
-    for(const d of [-1,1])line('#6f93d6',2,dx+d*8,hy-41,dx+d*4,hy-3);
-  }
+  if(A){clothes(A,dx,hy);hairBack(A,dx,hy,b)}
   g.fillStyle='#ffd9bd';g.beginPath();g.arc(dx,hy-60,19,0,7);g.fill();
   g.fillStyle=hair;
-  if(me){ // tóc khói: phồng nhẹ, mái lệch rủ trước trán
-    g.beginPath();g.arc(dx,hy-64,22,Math.PI*.9,Math.PI*2.1);g.fill();
-    for(const d of [-1,1]){g.beginPath();g.ellipse(dx+d*19,hy-59,6,12,d*-.2,0,7);g.fill()}
-    g.beginPath();g.moveTo(dx-20,hy-74);g.quadraticCurveTo(dx,hy-92,dx+20,hy-72);
-    for(const [x,y] of [[19,-60],[13,-69],[8,-61],[3,-70],[-4,-62],[-8,-72],[-18,-58]])g.lineTo(dx+x,hy+y+(x<10?b:0));
-    g.closePath();g.fill();
-    line('#b9b5c2',1.5,dx-12,hy-80,dx-1,hy-85,dx+10,hy-80);line('#b9b5c2',1.5,dx-13,hy-74,dx-6,hy-66);line('#b9b5c2',1.5,dx+2,hy-77,dx+7,hy-65);
-  }else{
+  if(A)head(A,dx,hy,b);
+  else{
     g.beginPath();g.arc(dx,hy-64,21,Math.PI*.95,Math.PI*2.05);g.fill();
     for(const side of [-1,1]){g.beginPath();g.ellipse(dx+side*20,hy-56+b*3,7,15,side*-.35,0,7);g.fill()}
   }
@@ -723,7 +806,7 @@ function troupe(s,P){
   for(const c of cast){const [x,y,k]=SLOTS[c.slot];c.x+=(x-c.x)*ease;c.y+=(y-c.y)*ease;c.k+=(k-c.k)*ease}
   for(const c of [...cast].sort((a,b)=>a.y-b.y)){ // ai đứng gần thì vẽ sau
     const {who}=c,move=who.you?(P-pose.at<320?pose.d:-1):(P-who.at<300?who.pose:-1);
-    dancer(s,c.x,c.y,c.k,who.hair,who.top,move,who.you);
+    dancer(s,c.x,c.y,c.k,who.hair,who.top,move,who.you||who.av!=null,who.you?myAv:who.av);
     const ty=c.y-150*c.k;
     if(st!=='menu'){
       text(who.name,c.x,ty,who.you?12:10,who.you?'#c6ff5e':'#f4ecff');
@@ -955,6 +1038,7 @@ sliders();
 const setSpeed=v=>{$('speed').value=v;sliders()};
 for(const b of document.querySelectorAll('#presets button'))b.onclick=()=>{setSpeed(b.dataset.v);b.blur()};
 // phím 1-6 đổi mốc tốc độ, dùng được cả khi đang chơi
+$('avatar').onclick=async()=>{$('avatar').blur();if(st==='play'||st==='pause')return;await pickAvatar()};
 addEventListener('keydown',e=>{const m=/^(Digit|Numpad)([1-6])$/.exec(e.code);if(m)setSpeed(document.querySelectorAll('#presets button')[m[2]-1].dataset.v)});
 try{const m=localStorage.getItem('nt-map');if(['club','beach','school','street','roof','tet','sky','castle','winter','inari'].includes(m))$('map').value=m}catch(e){}
 $('map').onchange=e=>{try{localStorage.setItem('nt-map',e.target.value)}catch(x){}e.target.blur()};

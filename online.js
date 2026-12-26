@@ -49,7 +49,7 @@
   const sendRoom = () => all({ type: 'room', setting, players: players.map(({ id, name, state }) => ({ id, name, state })) });
   function hostStart() {
     if (players.some(p => p.state.st === 'play')) return;
-    players.forEach(p => { p.state = { st: 'play', score: 0 }; });
+    players.forEach(p => { p.state = { st: 'play', score: 0, av: p.state.av }; });
     all({ type: 'start', setting });
   }
   function accept(conn) {
@@ -58,7 +58,7 @@
       if (!m) return;
       if (m.type === 'hello' && !p) {
         if (players.length >= MAX) { conn.send({ type: 'full' }); return; }
-        p = { id: nextId++, conn, name: String(m.name).slice(0, 10), state: {} };
+        p = { id: nextId++, conn, name: String(m.name).slice(0, 10), state: { av: avIndex(m.av) } };
         players.push(p);
         conn.send({ type: 'you', id: p.id });
         sendRoom();
@@ -69,15 +69,17 @@
     conn.on('close', gone); conn.on('error', gone);
     conn.on('iceStateChanged', s => { if (s === 'failed' || s === 'disconnected' || s === 'closed') gone(); });
   }
-  create.onclick = () => {
+  create.onclick = async () => {
+    create.blur();
     if (!ready()) return;
-    create.blur(); lock(true); info.textContent = 'Đang tạo phòng...';
+    lock(true);
+    if (!await pickAvatar('Tạo phòng')) return lock(false); info.textContent = 'Đang tạo phòng...';
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const code = Array.from({ length: 5 }, () => abc[Math.random() * abc.length | 0]).join('');
     peer = new Peer(PREFIX + code, window.BD_PEER);
     peer.on('open', () => {
       me = 1; nextId = 2; codeBox.value = code; copy.hidden = false; enter();
-      players = [{ id: 1, name: myName(), state: {} }];
+      players = [{ id: 1, name: myName(), state: { av: myAv } }];
       setting = { song: $('song').value, diff: $('diff').value };
       sendRoom();
     });
@@ -87,16 +89,19 @@
   };
 
   // ---- khách ----
-  join.onclick = () => {
+  join.onclick = async () => {
+    join.blur();
     const code = codeBox.value.trim().toUpperCase();
     if (!code) { info.textContent = 'Gõ mã phòng trước'; return; }
     if (!ready()) return;
-    join.blur(); lock(true); info.textContent = 'Đang nối vào phòng ' + code + '...';
+    lock(true);
+    if (!await pickAvatar('Vào phòng')) return lock(false);
+    info.textContent = 'Đang nối vào phòng ' + code + '...';
     peer = new Peer(window.BD_PEER);
     const timer = setTimeout(() => { if (!inRoom()) fail('Không nối được, thử đổi mạng (vd phát 4G)'); }, 20000);
     peer.on('open', () => {
       up = peer.connect(PREFIX + code, { reliable: true });
-      up.on('open', () => up.send({ type: 'hello', name: myName() }));
+      up.on('open', () => up.send({ type: 'hello', name: myName(), av: myAv }));
       up.on('data', m => {
         if (m.type === 'full') { clearTimeout(timer); fail('Phòng đủ 4 người rồi'); }
         else if (m.type === 'you') { clearTimeout(timer); me = m.id; enter(); }
@@ -111,7 +116,7 @@
 
   // ---- chung ----
   function rivals() {
-    return list.filter(p => p.id !== me).map((p, i) => ({ id: p.id, name: p.name, hair: LOOK[i][0], top: LOOK[i][1],
+    return list.filter(p => p.id !== me).map((p, i) => ({ id: p.id, name: p.name, hair: LOOK[i][0], top: LOOK[i][1], av: avIndex(p.state.av),
       score: p.state.score || 0, combo: 0, pose: -1, at: -9, seq: 0 }));
   }
   function show() {
@@ -133,14 +138,14 @@
       const p = list.find(q => q.id === m.id); if (p) p.state = m.state;
       const b = bots.find(q => q.id === m.id);
       if (b) {
-        b.score = +m.state.score || 0; b.combo = +m.state.combo || 0;
+        b.av = avIndex(m.state.av); b.score = +m.state.score || 0; b.combo = +m.state.combo || 0;
         if (m.state.seq !== b.seq) { b.seq = m.state.seq; b.pose = m.state.pose; b.at = performance.now(); }
       }
       show();
     }
     if (m.type === 'start') {
       $('song').value = m.setting.song; $('diff').value = m.setting.diff;
-      list.forEach(p => { p.state = { st: 'play', score: 0 }; });
+      list.forEach(p => { p.state = { st: 'play', score: 0, av: p.state.av }; });
       document.activeElement.blur();
       realStart();
       bots = rivals(); newCast(); show();
@@ -157,7 +162,7 @@
   setInterval(() => {
     if (!inRoom()) return;
     if (pose.at !== seenPose) { seenPose = pose.at; seq++; }
-    const state = { st, score: st === 'menu' ? 0 : score || 0, combo: st === 'menu' ? 0 : combo || 0, pose: pose.d, seq };
+    const state = { st, score: st === 'menu' ? 0 : score || 0, combo: st === 'menu' ? 0 : combo || 0, pose: pose.d, seq, av: myAv };
     const text = JSON.stringify(state);
     if (text === last) return;
     last = text;
