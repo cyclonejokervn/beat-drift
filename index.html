@@ -612,19 +612,28 @@ function stage(s,on){
   ({beach,school,street,roof,tet,sky,castle,winter,inari})[map](s,on,bp,hit,performance.now()/1000);
   g.restore();
 }
-// ---- trang phục nhân vật (tự vẽ) ----
-const AVATARS=[
-  {name:'Smoke Jacket',hair:'#7d7987',style:'fringe',wear:'jacket',top:'#24427c',pants:'#24427c',shoes:'boots',shoe:'#f5c518'},
-  {name:'Peach Hoodie',hair:'#f28fb0',style:'pony',wear:'hoodie',top:'#ffe3c2',pants:'#4d6fa8',shoe:'#fff',trim:'#ff8a5c'},
-  {name:'Áo Dài Tết',hair:'#1d1720',style:'long',wear:'aodai',top:'#d62839',pants:'#fff6e8',shoe:'#d62839',trim:'#ffd54a',hat:'khan'},
-  {name:'Street Cap',hair:'#33261f',style:'short',wear:'hoodie',top:'#f2b705',pants:'#5b6b45',shoes:'boots',shoe:'#e9e4d8',trim:'#1d1d24',hat:'cap',cap:'#d1403f'},
-  {name:'Stage Idol',hair:'#b79cff',style:'twin',wear:'dress',top:'#f7f4ff',pants:'#ffd9bd',shoes:'boots',shoe:'#2bc4c9',trim:'#2bc4c9'},
-  {name:'Neon DJ',hair:'#5ff0d0',style:'spiky',wear:'tee',top:'#17131f',pants:'#2b2738',shoe:'#c6ff5e',trim:'#c6ff5e',hat:'phones'},
-  {name:'Mint Track',hair:'#8a4f2d',style:'bun',wear:'track',top:'#4ecb9c',pants:'#2f7d66',shoe:'#fff',trim:'#fff'},
-  {name:'Winter Coat',hair:'#a4452c',style:'bob',wear:'coat',top:'#7a2440',pants:'#2e2430',shoes:'boots',shoe:'#4a2f22',trim:'#f1e3cf',hat:'beret',cap:'#f1e3cf'},
-];
-const avIndex=v=>AVATARS[v]?+v:0;
-let myAv=0;try{myAv=avIndex(localStorage.getItem('bd-avatar'))}catch(e){}
+// ---- trang phục nhân vật (tự vẽ): mỗi món chọn riêng ----
+const HAIRS=[['Mái lệch','fringe'],['Đuôi ngựa','pony'],['Tóc dài','long'],['Tóc ngắn','short'],['Hai chùm','twin'],['Tóc dựng','spiky'],['Búi cao','bun'],['Tóc bob','bob']];
+const COLORS=[['Khói','#7d7987'],['Hồng đào','#f28fb0'],['Đen','#1d1720'],['Nâu đậm','#33261f'],['Tím','#b79cff'],['Bạc hà','#5ff0d0'],['Hạt dẻ','#8a4f2d'],['Đỏ đồng','#a4452c']];
+const TOPS=[['Jacket xanh','jacket','#24427c','#6f93d6'],['Hoodie đào','hoodie','#ffe3c2','#ff8a5c'],['Áo dài đỏ','aodai','#d62839','#ffd54a'],['Hoodie vàng','hoodie','#f2b705','#1d1d24'],['Váy idol','dress','#f7f4ff','#2bc4c9'],['Áo neon','tee','#17131f','#c6ff5e'],['Áo thể thao','track','#4ecb9c','#fff'],['Áo măng tô','coat','#7a2440','#f1e3cf']];
+const PANTS=[['Xanh navy','#24427c'],['Jean','#4d6fa8'],['Lụa trắng','#fff6e8'],['Rêu','#5b6b45'],['Chân trần','#ffd9bd'],['Xám than','#2b2738'],['Xanh lá','#2f7d66'],['Tím than','#2e2430']];
+const SHOES=[['Boots vàng','boots','#f5c518'],['Sneaker trắng','low','#fff'],['Giày đỏ','low','#d62839'],['Boots kem','boots','#e9e4d8'],['Boots ngọc','boots','#2bc4c9'],['Sneaker neon','low','#c6ff5e'],['Boots nâu','boots','#4a2f22'],['Boots đen','boots','#1d1d24']];
+const HATS=[['Không mũ',''],['Khăn vành','khan','#ffd54a'],['Mũ lưỡi trai','cap','#d1403f'],['Tai nghe','phones','#c6ff5e'],['Mũ beret','beret','#f1e3cf']];
+// thứ tự mã: tóc, màu tóc, áo, quần, giày, mũ
+const PARTS=[['Tóc',HAIRS],['Màu tóc',COLORS],['Áo',TOPS],['Quần',PANTS],['Giày',SHOES],['Mũ',HATS]];
+const SETS=[['Smoke Jacket','0-0-0-0-0-0'],['Peach Hoodie','1-1-1-1-1-0'],['Áo Dài Tết','2-2-2-2-2-1'],['Street Cap','3-3-3-3-3-2'],['Stage Idol','4-4-4-4-4-0'],['Neon DJ','5-5-5-5-5-3'],['Mint Track','6-6-6-6-1-0'],['Winter Coat','7-7-7-7-6-4']];
+// nhận cả mã mới lẫn số bộ đồ kiểu cũ; dữ liệu lạ thì về mặc định
+function avCode(v){
+  const s=String(v);
+  if(/^\d$/.test(s)&&SETS[+s])return SETS[+s][1];
+  const n=s.split('-').map(Number);
+  return PARTS.map(([,list],i)=>list[n[i]]?n[i]:0).join('-');
+}
+function avLook(v){
+  const [h,c,t,p,s,a]=avCode(v).split('-').map(Number);
+  return{style:HAIRS[h][1],hair:COLORS[c][1],wear:TOPS[t][1],top:TOPS[t][2],trim:TOPS[t][3],pants:PANTS[p][1],shoes:SHOES[s][1],shoe:SHOES[s][2],hat:HATS[a][1],hatColor:HATS[a][2]};
+}
+let myAv=avCode(0);try{myAv=avCode(localStorage.getItem('bd-avatar')??0)}catch(e){}
 function av_poly(c,...p){g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill()}
 function av_disc(c,x,y,rx,ry=rx,rot=0,a=0,z=Math.PI*2){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rot,a,z);g.fill()}
 function clothes(a,dx,hy){
@@ -673,7 +682,7 @@ function head(a,dx,hy,b){
     g.fillStyle=c;g.beginPath();g.moveTo(dx-20,hy-74);g.quadraticCurveTo(dx,hy-92,dx+20,hy-72);
     for(const [x,y] of [[19,-60],[13,-69],[8,-61],[3,-70],[-4,-62],[-8,-72],[-18,-58]])g.lineTo(dx+x,hy+y+(x<10?b:0));
     g.closePath();g.fill();
-    line('#b9b5c2',1.5,dx-12,hy-80,dx-1,hy-85,dx+10,hy-80);line('#b9b5c2',1.5,dx-13,hy-74,dx-6,hy-66);line('#b9b5c2',1.5,dx+2,hy-77,dx+7,hy-65);
+    line('rgba(255,255,255,.45)',1.5,dx-12,hy-80,dx-1,hy-85,dx+10,hy-80);line('rgba(255,255,255,.45)',1.5,dx-13,hy-74,dx-6,hy-66);line('rgba(255,255,255,.45)',1.5,dx+2,hy-77,dx+7,hy-65);
   }else{
     av_disc(c,dx,hy-65,21,21,0,Math.PI*.95,Math.PI*2.05);
     if(a.style==='spiky')for(const [x,y] of [[-18,-84],[-7,-93],[6,-94],[18,-85]])av_poly(c,dx+x-7,hy-76,dx+x,hy+y,dx+x+7,hy-76);
@@ -681,34 +690,45 @@ function head(a,dx,hy,b){
     if(a.style!=='spiky')av_poly(c,dx-19,hy-72,dx+19,hy-72,dx+10,hy-68,dx+2,hy-73,dx-8,hy-67);
     if(a.style==='pony'||a.style==='twin')for(const d of a.style==='twin'?[-1,1]:[1])av_disc(a.trim,dx+d*19,hy-70,4);
   }
-  if(a.hat==='khan'){g.strokeStyle=a.trim;g.lineWidth=8;g.beginPath();g.arc(dx,hy-64,23,Math.PI*1.08,Math.PI*1.92);g.stroke()}
-  if(a.hat==='cap'){av_disc(a.cap,dx,hy-70,21,17,0,Math.PI,Math.PI*2);line(a.cap,5,dx+4,hy-70,dx+31,hy-69);av_disc('#fff',dx,hy-80,3.5)}
-  if(a.hat==='beret'){av_disc(a.cap,dx+4,hy-80,24,10,.15);av_disc(a.cap,dx+7,hy-91,3)}
-  if(a.hat==='phones'){g.strokeStyle='#e9e4f5';g.lineWidth=4;g.beginPath();g.arc(dx,hy-62,25,Math.PI,Math.PI*2);g.stroke();for(const d of [-1,1]){av_disc('#e9e4f5',dx+d*23,hy-58,6,10);av_disc(a.trim,dx+d*24,hy-58,3,5)}}
+  if(a.hat==='khan'){g.strokeStyle=a.hatColor;g.lineWidth=8;g.beginPath();g.arc(dx,hy-64,23,Math.PI*1.08,Math.PI*1.92);g.stroke()}
+  if(a.hat==='cap'){av_disc(a.hatColor,dx,hy-70,21,17,0,Math.PI,Math.PI*2);line(a.hatColor,5,dx+4,hy-70,dx+31,hy-69);av_disc('#fff',dx,hy-80,3.5)}
+  if(a.hat==='beret'){av_disc(a.hatColor,dx+4,hy-80,24,10,.15);av_disc(a.hatColor,dx+7,hy-91,3)}
+  if(a.hat==='phones'){g.strokeStyle='#e9e4f5';g.lineWidth=4;g.beginPath();g.arc(dx,hy-62,25,Math.PI,Math.PI*2);g.stroke();for(const d of [-1,1]){av_disc('#e9e4f5',dx+d*23,hy-58,6,10);av_disc(a.hatColor,dx+d*24,hy-58,3,5)}}
 }
 // bảng chọn avatar; trả về true nếu người chơi bấm xác nhận
 function pickAvatar(okText='Chọn'){
   return new Promise(done=>{
     const d=document.createElement('dialog');
-    d.style.cssText='background:#2a1750;color:#f4ecff;border:1px solid #b3a0d6;border-radius:12px;padding:16px;width:min(560px,92vw);box-sizing:border-box';
-    d.innerHTML='<h2 style="margin:0 0 10px;font-size:18px">Chọn avatar</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button value="x">Đóng</button><button value="ok"></button></div>';
-    const grid=d.querySelector('div'),ok=d.querySelector('[value=ok]');ok.textContent=okText;
-    let sel=myAv;const cards=AVATARS.map((a,i)=>{
-      const b=document.createElement('button'),cv=document.createElement('canvas');
-      b.style.cssText='padding:4px';cv.width=200;cv.height=260;cv.style.cssText='width:100px;height:130px;display:block;margin:auto';
-      b.append(cv,a.name);b.onclick=()=>{sel=i;mark()};grid.append(b);return cv;
-    });
-    const mark=()=>[...grid.children].forEach((b,i)=>{b.style.outline=i===sel?'3px solid #c6ff5e':'';b.setAttribute('aria-pressed',i===sel)});
-    let raf;const paint=()=>{const main=g;cards.forEach((cv,i)=>{g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,100,130);dancer(null,50,124,.8,'',"",-1,true,i)});g=main;raf=requestAnimationFrame(paint)};
+    d.style.cssText='background:#2a1750;color:#f4ecff;border:1px solid #b3a0d6;border-radius:12px;padding:16px;width:min(640px,94vw);max-height:92vh;box-sizing:border-box';
+    d.innerHTML='<h2 style="margin:0 0 10px;font-size:18px">Chọn avatar</h2><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start"><canvas width="300" height="390" style="width:150px;height:195px;margin:auto" aria-label="Xem trước"></canvas><div style="flex:1 1 280px;min-width:0"><div role="tablist" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px"></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;padding:3px;max-height:44vh;overflow-y:auto"></div></div></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button value="x">Đóng</button><button value="ok"></button></div>';
+    const view=d.querySelector('canvas'),tabs=d.querySelector('[role=tablist]'),grid=tabs.nextElementSibling,ok=d.querySelector('[value=ok]');ok.textContent=okText;
+    let sel=myAv,tab=0,cards=[];
+    const swap=(i,n)=>{const a=sel.split('-');a[i]=n;return a.join('-')};
+    const mark=()=>cards.forEach(c=>{const on=c.code()===sel;c.b.style.outline=on?'3px solid #c6ff5e':'';c.b.setAttribute('aria-pressed',on)});
+    const open=t=>{
+      tab=t;grid.textContent='';grid.scrollTop=0;
+      [...tabs.children].forEach((b,i)=>{b.style.background=i===t?'#c6ff5e':'';b.style.color=i===t?'#170b2b':''});
+      cards=(t?PARTS[t-1][1]:SETS).map((item,n)=>{
+        const b=document.createElement('button'),cv=document.createElement('canvas'),code=t?()=>swap(t-1,n):()=>item[1];
+        b.style.cssText='padding:3px;font-size:12px';cv.width=140;cv.height=182;cv.style.cssText='width:70px;height:91px;display:block;margin:auto';
+        b.append(cv,item[0]);b.onclick=()=>{sel=code();mark()};grid.append(b);return{b,cv,code};
+      });
+      mark();
+    };
+    ['Set có sẵn',...PARTS.map(p=>p[0])].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.style.cssText='padding:4px 8px;font-size:12px';b.onclick=()=>open(i);tabs.append(b)});
+    let raf;const paint=()=>{
+      const main=g,draw=(cv,code,z)=>{g=cv.getContext('2d');g.setTransform(z,0,0,z,0,0);g.clearRect(0,0,100,130);dancer(null,50,124,.8,'','',-1,true,code)};
+      draw(view,sel,3);cards.forEach(c=>draw(c.cv,c.code(),1.4));g=main;raf=requestAnimationFrame(paint);
+    };
     const close=yes=>{cancelAnimationFrame(raf);if(yes){myAv=sel;try{localStorage.setItem('bd-avatar',sel)}catch(e){}}d.close();d.remove();done(yes)};
     d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('cancel',e=>{e.preventDefault();close(false)});
     d.querySelector('[value=x]').onclick=()=>close(false);ok.onclick=()=>close(true);
-    document.body.append(d);d.showModal();mark();paint();
+    document.body.append(d);d.showModal();open(0);paint();
   });
 }
 // nhân vật chibi tự vẽ; pose: 0 trái, 1 xuống, 2 lên, 3 phải, -1 nhún theo nhịp
 function dancer(s,x,y,k,hair,top,pose,me,av){
-  const A=me?AVATARS[avIndex(av??myAv)]:null;if(A)top=A.top;
+  const A=me?avLook(av??myAv):null;if(A)top=A.top;
   const bp=st==='play'?beatPos(s):0,b=Math.abs(Math.sin(bp*Math.PI)),sw=Math.floor(bp)%2?1:-1;
   g.save();g.translate(x,y);
   g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,0,30*k,7*k,0,0,7);g.fill();

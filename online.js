@@ -58,7 +58,7 @@
       if (!m) return;
       if (m.type === 'hello' && !p) {
         if (players.length >= MAX) { conn.send({ type: 'full' }); return; }
-        p = { id: nextId++, conn, name: String(m.name).slice(0, 10), state: { av: avIndex(m.av) } };
+        p = { id: nextId++, conn, name: String(m.name).slice(0, 10), state: { av: avCode(m.av) } };
         players.push(p);
         conn.send({ type: 'you', id: p.id });
         sendRoom();
@@ -116,7 +116,7 @@
 
   // ---- chung ----
   function rivals() {
-    return list.filter(p => p.id !== me).map((p, i) => ({ id: p.id, name: p.name, hair: LOOK[i][0], top: LOOK[i][1], av: avIndex(p.state.av),
+    return list.filter(p => p.id !== me).map((p, i) => ({ id: p.id, name: p.name, hair: LOOK[i][0], top: LOOK[i][1], av: avCode(p.state.av),
       score: p.state.score || 0, combo: 0, pose: -1, at: -9, seq: 0 }));
   }
   function show() {
@@ -138,7 +138,7 @@
       const p = list.find(q => q.id === m.id); if (p) p.state = m.state;
       const b = bots.find(q => q.id === m.id);
       if (b) {
-        b.av = avIndex(m.state.av); b.score = +m.state.score || 0; b.combo = +m.state.combo || 0;
+        b.av = avCode(m.state.av); b.score = +m.state.score || 0; b.combo = +m.state.combo || 0;
         if (m.state.seq !== b.seq) { b.seq = m.state.seq; b.pose = m.state.pose; b.at = performance.now(); }
       }
       show();
