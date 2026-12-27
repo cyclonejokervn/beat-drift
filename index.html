@@ -32,7 +32,7 @@ p{color:var(--dim);line-height:1.7}
   <label>Difficulty<select id="diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option><option value="3" selected>Expert</option></select></label>
   <label><span>Scroll speed: <b id="sv"></b></span><input id="speed" type="range" min="140" max="1200" step="20" value="240"></label>
   <label><span>Audio offset: <b id="ov"></b></span><input id="off" type="range" min="-200" max="300" step="10" value="0"></label>
-  <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option><option value="volcano">Volcano</option></select></label>
+  <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option><option value="volcano">Volcano</option><option value="amduong">Suối Âm Dương</option></select></label>
   <button id="avatar">Avatar</button><button id="start">Start</button><button id="pause">Pause</button>
 </div>
 <div class="opts" id="presets" role="group" aria-label="Speed presets">
@@ -639,12 +639,58 @@ function fireBird(x,y,a,z,T){
   poly('#ffe27a',20,-6,14,-17,24,-10,23,-19,27,-6);dot(21,-3,1.8,'#4a1008');
   g.restore();
 }
+function amduong(s,on,bp,hit,T){ // thung lũng chia đôi băng và lửa, giữa là suối xoáy hai màu
+  box(280,0,220,300,fade(0,300,'#0b1b3d','#3f7fb0'));box(500,0,220,300,fade(0,300,'#24091a','#a8401f'));
+  poly('#2b5c8c',280,300,280,110,315,60,340,140,372,95,405,190,440,170,478,300);
+  for(const [x,y,h] of [[315,60,55],[372,95,48],[440,170,32]])poly('#dff6ff',x-13,y+h*.55,x,y,x+12,y+h*.5,x+3,y+h*.38,x-4,y+h*.6);
+  poly('#4a1c22',522,300,560,165,592,188,628,88,660,145,695,70,720,125,720,300);
+  for(const p of [[628,90,620,140,636,180,622,230],[695,72,702,130,686,185,698,250]]){line('#c2341a',6,...p);line(hit>.4?'#ffd35c':'#ff8a24',2.5,...p)}
+  box(280,300,220,100,'#8fbfd9');box(500,300,220,100,'#3a1c1c');
+  for(let i=0;i<9;i++){const x=290+rnd(i+40)*190,y=322+rnd(i+41)*70;line('#e8f8ff',1.5,x,y,x+12,y-5,x+26,y+2)}
+  for(let i=0;i<9;i++){const x=512+rnd(i+50)*190,y=322+rnd(i+51)*70;line('rgba(255,120,30,'+(.3+hit*.6)+')',2,x,y,x+11,y+5,x+24,y-1)}
+  // suối
+  g.fillStyle='#6b6478';g.beginPath();g.ellipse(500,318,168,46,0,0,7);g.fill();
+  g.save();g.beginPath();g.ellipse(500,316,156,39,0,0,7);g.clip();
+  box(344,277,156,80,'#cfeeff');box(500,277,156,80,'#e8431f');
+  g.translate(500,316);g.scale(1,.25);g.rotate(Math.sin(T*.7)*.25);
+  dot(0,-78,78,'#cfeeff');dot(0,78,78,'#e8431f');dot(0,-78,20,'#e8431f');dot(0,78,20,'#cfeeff');
+  for(let k=1;k<4;k++){g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(0,0,k*40+Math.sin(T*2+k)*6,T*.6+k,T*.6+k+2);g.stroke()}
+  g.restore();
+  for(let i=0;i<16;i++){const u=(T*.18+rnd(i))%1,side=i%2?1:-1;dot(500+side*rnd(i+1)*140+Math.sin(T+i)*8,312-u*(side<0?55:95),3+u*9,(side<0?'rgba(225,245,255,':'rgba(255,190,150,')+(1-u)*.3+')')}
+  // cỏ lạ ven suối, sáng theo nhịp
+  for(let i=0;i<10;i++){
+    const ice=i<5,x=(ice?292:590)+(i%5)*29,y=288+(i*13)%17,c=ice?'#7fe9ff':'#ffb347';
+    dot(x,y-18,8+hit*5,ice?'rgba(127,233,255,.25)':'rgba(255,160,60,.28)');
+    for(const d of [-1,0,1])line(ice?'#3fa7a0':'#8a5a22',2,x,y,x+d*7+Math.sin(T*1.5+i)*2,y-13+Math.abs(d)*4);
+    if(ice)poly(c,x-5,y-18,x,y-27,x+5,y-18,x,y-11);else{poly(c,x-5,y-14,x-2,y-24,x,y-19,x+2,y-29,x+6,y-14);dot(x,y-15,2.5,'#fff3c4')}
+  }
+  for(let i=0;i<22;i++){const u=(T*.09+rnd(i+60))%1;dot(285+rnd(i)*200+Math.sin(T+i)*10,u*300,1+rnd(i+2)*1.6,'rgba(255,255,255,.8)')}
+  for(let i=0;i<18;i++){const u=(T*.11+rnd(i+70))%1;dot(515+rnd(i+1)*195+Math.sin(T+i)*10,300-u*300,1+rnd(i+3)*1.6,'rgba(255,170,60,'+(1-u)+')')}
+}
+// rồng băng và rồng lửa: thân dài uốn theo đường bay at(q)
+function spiritDragon(at,q,ice,z,T){
+  const body=ice?'#7fd4ff':'#ff6a24',belly=ice?'#e9faff':'#ffd35c',fin=ice?'#3f7fe0':'#c2241a';
+  g.save();g.shadowColor=body;g.shadowBlur=14;
+  for(let j=26;j>0;j--){
+    const [x,y]=at(Math.max(0,q-j*.028)),r=(2+10*(1-j/27))*z;
+    if(j%4===0)poly(fin,x-r*.8,y,x,y-r*2.1,x+r*.8,y);
+    dot(x,y,r,body);dot(x,y+r*.35,r*.5,belly);
+  }
+  const [x,y]=at(q),[px,py]=at(Math.max(0,q-.03));let a=Math.atan2(y-py,x-px||.01);
+  g.translate(x,y);g.scale(z,z);if(Math.cos(a)<0){g.scale(-1,1);a=Math.PI-a}
+  g.rotate(Math.max(-.8,Math.min(.8,Math.atan2(Math.sin(a),Math.cos(a)))));
+  line(belly,3,2,-9,-8,-22,-18,-24);line(belly,3,-2,-8,-14,-15,-22,-13);
+  poly(body,-10,-9,8,-11,28,-4,28,1,8,0,-8,9);poly(body,4,4,26,8,8,12,-6,9);
+  poly('#fff',16,0,19,5,22,0);dot(9,-5,2.6,ice?'#10306a':'#4a1008');
+  g.strokeStyle=belly;g.lineWidth=1.5;for(const d of [-1,1]){g.beginPath();g.moveTo(26,-1);g.quadraticCurveTo(30,d*14,8,d*19+Math.sin(T*8)*4);g.stroke()}
+  g.restore();
+}
 function stage(s,on){
   const map=$('map').value;
   if(map==='club')return club(s,on);
   const bp=on?beatPos(s):0,hit=on?Math.pow(1-((bp%1)+1)%1,3):0;
   g.save();g.beginPath();g.rect(280,0,440,400);g.clip();
-  ({beach,school,street,roof,tet,sky,castle,winter,inari,volcano})[map](s,on,bp,hit,performance.now()/1000);
+  ({beach,school,street,roof,tet,sky,castle,winter,inari,volcano,amduong})[map](s,on,bp,hit,performance.now()/1000);
   g.restore();
 }
 // ---- trang phục nhân vật (tự vẽ): mỗi món chọn riêng ----
@@ -969,7 +1015,7 @@ function troupe(s,P){
 }
 // mỗi 50 combo: hiệu ứng riêng của từng map, combo càng cao càng dày
 let mile=0,mfAt=-1e9,mfLv=1,mfNum=50;
-const MFNAME={club:'DISCO FEVER',beach:'DOLPHIN SPLASH',school:'GHOST PARTY',street:'SKY LANTERNS',roof:'RAINBOW STORM',tet:'PHÁO VÀ LÌ XÌ',sky:'DRAGON FIRE',castle:'ROYAL FEAST',winter:'AURORA BELLS',inari:'FOXFIRE NIGHT',volcano:'CHIM LỬA XUẤT THẾ'};
+const MFNAME={club:'DISCO FEVER',beach:'DOLPHIN SPLASH',school:'GHOST PARTY',street:'SKY LANTERNS',roof:'RAINBOW STORM',tet:'PHÁO VÀ LÌ XÌ',sky:'DRAGON FIRE',castle:'ROYAL FEAST',winter:'AURORA BELLS',inari:'FOXFIRE NIGHT',volcano:'CHIM LỬA XUẤT THẾ',amduong:'BĂNG HỎA SONG LONG'};
 const rnd=i=>{const v=Math.sin(i*127.1)*43758.5;return v-Math.floor(v)};
 function mileFx(P){
   if(combo<mile)mile=Math.floor(combo/50)*50;
@@ -1000,6 +1046,15 @@ function mileFx(P){
       const [x,y]=at(q),[px,py]=at(Math.max(0,q-.04));
       for(let j=1;j<9;j++){const [tx,ty]=at(Math.max(0,q-j*.05));dot(tx+(rnd(j+k)-.5)*8,ty+(rnd(j+k+4)-.5)*8,9-j,'rgba(255,'+(190-j*18)+',40,'+(.55-j*.06)+')')}
       fireBird(x,y,Math.atan2(y-py,x-px||.01),Math.min(1,.35+q)*(.85+(k===0?.25:0)),T+k);
+    }
+  }else if(map==='amduong'){ // hai rồng trồi lên từ suối, quấn nhau bay lên
+    const T=P/1000;
+    box(280,0,220,400,'rgba(90,190,255,'+Math.max(0,.4-t*.8)+')');box(500,0,220,400,'rgba(255,100,30,'+Math.max(0,.4-t*.8)+')');
+    for(let k=1;k<=n;k++){const u=(t*.9+k/n)%1;g.strokeStyle='rgba(255,255,255,'+(1-u)*.6+')';g.lineWidth=3;g.beginPath();g.ellipse(500,316,40+u*190,10+u*48,0,0,7);g.stroke()}
+    for(let i=0;i<24*n;i++){const ice=i%2,u=(t*.7+rnd(i))%1;dot(500+(ice?-1:1)*(10+rnd(i+1)*190),316-u*(90+rnd(i+2)*220),1.5+rnd(i+3)*2.5,ice?'#cdf3ff':'#ffa02e')}
+    for(const [ice,ph] of [[true,Math.PI],[false,0]]){
+      const at=q=>{const rise=Math.min(1,q/1.8),a=ph+q*3.4,R=(30+105*Math.sin(rise*Math.PI*.85))*Math.min(1,q*2.5);return[500+Math.cos(a)*R,316-(1-Math.pow(1-rise,2))*215+Math.sin(a)*26]};
+      spiritDragon(at,t,ice,.85+n*.12,T);
     }
   }else if(map==='beach'){ // cá heo nhảy qua mặt trời
     for(let k=0;k<n+1;k++){
