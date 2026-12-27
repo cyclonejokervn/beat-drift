@@ -685,6 +685,21 @@ function spiritDragon(at,q,ice,z,T){
   g.strokeStyle=belly;g.lineWidth=1.5;for(const d of [-1,1]){g.beginPath();g.moveTo(26,-1);g.quadraticCurveTo(30,d*14,8,d*19+Math.sin(T*8)*4);g.stroke()}
   g.restore();
 }
+// sen nở được vẽ cùng nền, nên nhân vật luôn đứng phía trước
+function lotusBloom(){
+  const t=(performance.now()-mfAt)/1000,T=performance.now()/1000,n=mfLv;
+  if(t<0||t>4)return;
+  const open=Math.min(1,t*1.3);
+  g.save();g.globalAlpha=Math.min(1,(4-t)*1.5);
+    for(let k=0;k<2+n*2;k++){
+      const x=305+(k*149)%390,y=280+(k*23)%44,z=open*(.55+rnd(k+3)*.3);
+      g.strokeStyle='rgba(190,225,255,.6)';g.lineWidth=1.5;g.beginPath();g.ellipse(x,y+4,(14+((t*.8+rnd(k))%1)*30)*z,(4+((t*.8+rnd(k))%1)*8)*z,0,0,7);g.stroke();
+      g.shadowColor='#ffb8ee';g.shadowBlur=16;
+      for(const a of [-1.35,1.35,-.75,.75,0]){g.save();g.translate(x,y);g.scale(z,z);g.rotate(a);g.fillStyle=a?'#ff9fe0':'#ffe3f7';g.beginPath();g.ellipse(0,-12,5,13,0,0,7);g.fill();g.restore()}
+      dot(x,y-4,3*z,'#fff3a8');g.shadowBlur=0;
+    }
+  g.restore();
+}
 function hotrang(s,on,bp,hit,T){ // hồ trong rừng đêm dưới trời đầy sao
   const glow=(x,y,r,c)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,c);gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)};
   box(280,0,440,265,fade(0,265,'#050826','#2b3f7a'));
@@ -721,6 +736,7 @@ function hotrang(s,on,bp,hit,T){ // hồ trong rừng đêm dưới trời đầ
     const x=290+rnd(i+800)*420+Math.sin(T*.5+i*2)*22,y=255+rnd(i+801)*135+Math.sin(T*.8+i)*14,a=Math.max(.1,Math.sin(T*(1+rnd(i+802))+i*3));
     glow(x,y,8,'rgba(215,255,140,'+a*.7+')');dot(x,y,1.5,'rgba(245,255,200,'+a+')');
   }
+  lotusBloom();
 }
 function stage(s,on){
   const map=$('map').value;
@@ -1094,14 +1110,7 @@ function mileFx(P){
       spiritDragon(at,t,ice,.85+n*.12,T);
     }
   }else if(map==='hotrang'){ // sen ánh sáng nở trên hồ, đom đóm xoáy lên, mưa sao băng
-    const T=P/1000,open=Math.min(1,t*1.3);
-    for(let k=0;k<2+n*2;k++){
-      const x=305+(k*149)%390,y=280+(k*23)%44,z=open*(.55+rnd(k+3)*.3);
-      g.strokeStyle='rgba(190,225,255,.6)';g.lineWidth=1.5;g.beginPath();g.ellipse(x,y+4,(14+((t*.8+rnd(k))%1)*30)*z,(4+((t*.8+rnd(k))%1)*8)*z,0,0,7);g.stroke();
-      g.shadowColor='#ffb8ee';g.shadowBlur=16;
-      for(const a of [-1.35,1.35,-.75,.75,0]){g.save();g.translate(x,y);g.scale(z,z);g.rotate(a);g.fillStyle=a?'#ff9fe0':'#ffe3f7';g.beginPath();g.ellipse(0,-12,5,13,0,0,7);g.fill();g.restore()}
-      dot(x,y-4,3*z,'#fff3a8');g.shadowBlur=0;
-    }
+    const T=P/1000;
     g.shadowColor='#d8ff8c';g.shadowBlur=10;
     for(let i=0;i<50*n;i++){const u=(t*.35+rnd(i+20))%1,a=u*9+i*.7+t*1.5,r=(150-u*110)*(.5+rnd(i+21)*.5);dot(500+Math.cos(a)*r,340-u*330+Math.sin(a)*r*.2,1.3+rnd(i+22)*1.8,i%3?'#e9ff9a':'#aee9ff')}
     for(let i=0;i<4*n;i++){const u=(t*1.1+rnd(i+40))%1,x=300+rnd(i+41)*330+u*120,y=rnd(i+42)*110+u*80;line('rgba(255,255,255,'+(1-u)+')',2,x-40,y-27,x,y);dot(x,y,2.2,'#fff')}
