@@ -32,7 +32,7 @@ p{color:var(--dim);line-height:1.7}
   <label>Difficulty<select id="diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option><option value="3" selected>Expert</option></select></label>
   <label><span>Scroll speed: <b id="sv"></b></span><input id="speed" type="range" min="140" max="1200" step="20" value="240"></label>
   <label><span>Audio offset: <b id="ov"></b></span><input id="off" type="range" min="-200" max="300" step="10" value="0"></label>
-  <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option><option value="volcano">Volcano</option><option value="amduong">Suối Âm Dương</option><option value="hotrang">Hồ Trăng</option><option value="hoason">Hoa Sơn</option></select></label>
+  <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option><option value="volcano">Volcano</option><option value="amduong">Suối Âm Dương</option><option value="hotrang">Hồ Trăng</option><option value="hoason">Hoa Sơn</option><option value="bienlam">Bờ Biển Lam</option></select></label>
   <button id="avatar">Avatar</button><button id="start">Start</button><button id="pause">Pause</button>
 </div>
 <div class="opts" id="presets" role="group" aria-label="Speed presets">
@@ -808,12 +808,60 @@ function hoason(s,on,bp,hit,T){ // đỉnh Hoa Sơn lúc bình minh
     g.save();g.translate(x,y);g.rotate(T*(rnd(i+944)-.5)*5+i);g.fillStyle=i%3?'#ff9ac6':'#ffc2dc';g.beginPath();g.ellipse(0,0,4.5,2.6,0,0,7);g.fill();g.restore();
   }
 }
+// sứa ánh sáng: chuông co bóp, xúc tu lượn
+function jelly(x,y,r,T,hue,a){
+  const p=1+Math.sin(T*2.4+x*.05)*.09;
+  g.save();g.globalAlpha*=a;g.shadowColor=`hsl(${hue},100%,72%)`;g.shadowBlur=18;g.lineCap='round';
+  for(let i=0;i<7;i++){const tx=x+(i-3)*r*.26;g.strokeStyle=`hsla(${hue},95%,78%,.6)`;g.lineWidth=Math.max(1,r*.045);g.beginPath();g.moveTo(tx,y);g.bezierCurveTo(tx+Math.sin(T*2+i)*r*.45,y+r*.7,tx-Math.sin(T*1.6+i*2)*r*.45,y+r*1.3,tx+Math.sin(T*1.3+i)*r*.35,y+r*(1.7+(i%2)*.5));g.stroke()}
+  g.fillStyle=`hsla(${hue},90%,70%,.6)`;g.beginPath();g.ellipse(x,y,r*p,r*.82/p,0,Math.PI,Math.PI*2);for(let i=4;i>=-4;i-=2)g.quadraticCurveTo(x+(i+1)*r*p/5,y+r*.2,x+i*r*p/5-r*p/5,y);g.fill();
+  g.fillStyle=`hsla(${hue},100%,90%,.55)`;g.beginPath();g.ellipse(x,y-r*.3,r*.45*p,r*.28,0,0,7);g.fill();
+  g.restore();
+}
+function jellyRise(T){
+  const t=(performance.now()-mfAt)/1000,n=mfLv;
+  if(t<0||t>4)return;
+  const up=1-Math.pow(1-Math.min(1,t/2),3),fadeOut=Math.min(1,(4-t)*1.4);
+  g.save();g.beginPath();g.rect(280,0,440,292);g.clip();
+  jelly(500,330-up*205-Math.sin(t*2.4)*6,44+n*14,T,195,fadeOut);
+  for(let i=0;i<3+n*3;i++){const q=t-.3-i*.12;if(q<0)continue;jelly(305+rnd(i+1000)*390+Math.sin(q*2+i)*14,310-q*(55+rnd(i+1001)*45),9+rnd(i+1002)*9,T+i,i%3?190:265,fadeOut*.9)}
+  g.restore();
+}
+function bienlam(s,on,bp,hit,T){ // bờ biển đêm, tàn tích giữa sóng và đồng hoa lam
+  box(280,0,440,215,fade(0,215,'#040b24','#1d6a8f'));
+  for(let i=0;i<70;i++)dot(285+rnd(i+1010)*430,rnd(i+1011)*130,.6+rnd(i+1012),'rgba(210,240,255,'+(.2+.6*Math.pow(.5+.5*Math.sin(T*(.5+rnd(i))+i),2))+')');
+  dot(352,92,44,'rgba(120,230,255,.16)');dot(352,92,20,'#d6f7ff');
+  box(280,205,440,110,fade(205,315,'#1b5f86','#082447'));
+  for(let i=0;i<9;i++){const y=214+i*11,o=(T*(9+i*2)+i*40)%70;for(let x=240+o;x<720;x+=70)line('rgba(150,225,255,'+(.18+i*.025)+')',1.5,x,y,x+10+i,y-2,x+22+i*2,y)}
+  // tàn tích cổ nhô lên khỏi mặt nước
+  for(const [x,y,h,w] of [[404,252,74,11],[430,252,48,11],[566,238,92,9],[592,238,92,9]])box(x,y-h,w,h,'#123552');
+  line('#123552',9,570,146,585,134,596,148);poly('#123552',398,178,417,170,416,184);
+  for(const [x,y] of [[410,252],[580,238]])line('rgba(190,240,255,.6)',2,x-26,y,x,y+3+Math.sin(T*2+x)*2,x+26,y);
+  // vách đá hai bên
+  poly('#0a1c36',280,300,280,70,304,62,316,108,338,118,344,190,372,230,386,300);
+  poly('#0a1c36',720,300,720,40,690,52,680,104,652,122,656,178,628,226,612,300);
+  line('rgba(120,220,255,.45)',1.5,280,70,304,62,316,108,338,118,344,190,372,230);line('rgba(120,220,255,.45)',1.5,720,40,690,52,680,104,652,122,656,178,628,226);
+  jellyRise(T);
+  for(let i=0;i<7;i++){const x=250+((i*80+T*(6+i))%500);g.fillStyle='rgba(170,225,255,.1)';g.beginPath();g.ellipse(x,278+(i%3)*12,70,11,0,0,7);g.fill()}
+  // bờ đá và đồng hoa
+  poly('#0b2134',280,400,280,300,360,292,450,304,540,290,640,302,720,290,720,400);
+  const t=(performance.now()-mfAt)/1000;
+  for(let i=0;i<120;i++){
+    const x=284+rnd(i+1020)*432,y=303+rnd(i+1021)*94,z=.55+(y-300)/130;
+    const wave=t>=0&&t<4?Math.max(0,Math.sin(Math.hypot(x-500,(y-300)*2)*.045-t*9))*(1-t/4):0; // đợt sáng lan ra khi đạt mốc
+    const a=.45+.3*Math.sin(T*1.7+i)+hit*.25+wave*.7;
+    line('#1f5a63',1.2,x,y+6*z,x+Math.sin(T+i)*1.5,y);
+    dot(x,y,(5+wave*5)*z,'rgba(80,190,255,'+Math.min(.5,a*.22)+')');
+    for(let k=0;k<4;k++){const r=k*1.5708+i;dot(x+Math.cos(r)*2.6*z,y+Math.sin(r)*1.7*z,1.8*z,i%4?'#4fc3ff':'#8f9bff')}
+    dot(x,y,1.3*z,'rgba(230,252,255,'+Math.min(1,a)+')');
+  }
+  for(let i=0;i<34;i++){const u=(T*(.07+rnd(i)*.06)+rnd(i+1030))%1;dot(285+rnd(i+1031)*430+Math.sin(T*1.2+i)*12,395-u*230,1+rnd(i+1032)*1.8,'rgba(130,225,255,'+(1-u)+')')}
+}
 function stage(s,on){
   const map=$('map').value;
   if(map==='club')return club(s,on);
   const bp=on?beatPos(s):0,hit=on?Math.pow(1-((bp%1)+1)%1,3):0;
   g.save();g.beginPath();g.rect(280,0,440,400);g.clip();
-  ({beach,school,street,roof,tet,sky,castle,winter,inari,volcano,amduong,hotrang,hoason})[map](s,on,bp,hit,performance.now()/1000);
+  ({beach,school,street,roof,tet,sky,castle,winter,inari,volcano,amduong,hotrang,hoason,bienlam})[map](s,on,bp,hit,performance.now()/1000);
   g.restore();
 }
 // ---- trang phục nhân vật (tự vẽ): mỗi món chọn riêng ----
@@ -1138,7 +1186,7 @@ function troupe(s,P){
 }
 // mỗi 50 combo: hiệu ứng riêng của từng map, combo càng cao càng dày
 let mile=0,mfAt=-1e9,mfLv=1,mfNum=50;
-const MFNAME={club:'DISCO FEVER',beach:'DOLPHIN SPLASH',school:'GHOST PARTY',street:'SKY LANTERNS',roof:'RAINBOW STORM',tet:'PHÁO VÀ LÌ XÌ',sky:'DRAGON FIRE',castle:'ROYAL FEAST',winter:'AURORA BELLS',inari:'FOXFIRE NIGHT',volcano:'CHIM LỬA XUẤT THẾ',amduong:'BĂNG HỎA SONG LONG',hotrang:'SEN TRĂNG NỞ',hoason:'MAI HOA KIẾM TRẬN'};
+const MFNAME={club:'DISCO FEVER',beach:'DOLPHIN SPLASH',school:'GHOST PARTY',street:'SKY LANTERNS',roof:'RAINBOW STORM',tet:'PHÁO VÀ LÌ XÌ',sky:'DRAGON FIRE',castle:'ROYAL FEAST',winter:'AURORA BELLS',inari:'FOXFIRE NIGHT',volcano:'CHIM LỬA XUẤT THẾ',amduong:'BĂNG HỎA SONG LONG',hotrang:'SEN TRĂNG NỞ',hoason:'MAI HOA KIẾM TRẬN',bienlam:'TRIỀU SỨA SÁNG'};
 const rnd=i=>{const v=Math.sin(i*127.1)*43758.5;return v-Math.floor(v)};
 function mileFx(P){
   if(combo<mile)mile=Math.floor(combo/50)*50;
@@ -1190,6 +1238,9 @@ function mileFx(P){
       const u=(t*.55+rnd(i+950))%1,a=u*11+i*2.4+t*2.5,r=(40+u*185)*(.6+rnd(i+951)*.4),x=500+Math.cos(a)*r,y=370-u*350+Math.sin(a)*r*.18;
       if(i%5===0)blossom(x,y,4+rnd(i)*3,a,'#ff8fc0');else{g.save();g.translate(x,y);g.rotate(a*2);g.fillStyle=i%2?'#ff9ac6':'#ffd0e4';g.beginPath();g.ellipse(0,0,5,2.8,0,0,7);g.fill();g.restore()}
     }
+  }else if(map==='bienlam'){ // đốm sáng xanh tung lên; đàn sứa được vẽ cùng nền
+    box(280,0,440,400,'rgba(100,220,255,'+Math.max(0,.35-t*.8)+')');
+    for(let i=0;i<22*n;i++){const u=(t*.6+rnd(i+1040))%1;dot(290+rnd(i+1041)*420+Math.sin(t*3+i)*14,390-u*360,1.2+rnd(i+1042)*2,'rgba(170,240,255,'+(1-u)+')')}
   }else if(map==='beach'){ // cá heo nhảy qua mặt trời
     for(let k=0;k<n+1;k++){
       const u=(t-k*.45)/1.6;if(u<0||u>1)continue;
