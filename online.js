@@ -44,6 +44,15 @@
   }
   function enter() { $('pause').hidden = true; if (st === 'pause') st = 'menu'; }
 
+  // mạng chập chờn thì chờ 10 giây, vẫn chưa nối lại mới coi là thoát
+  const watch = (conn, gone) => conn.on('iceStateChanged', s => {
+    if (s === 'failed' || s === 'closed') gone();
+    if (s === 'disconnected') setTimeout(() => {
+      const now = conn.peerConnection && conn.peerConnection.iceConnectionState;
+      if (now !== 'connected' && now !== 'completed') gone();
+    }, 10000);
+  });
+
   // ---- chủ phòng ----
   const all = msg => { players.forEach(p => p.conn && p.conn.open && p.conn.send(msg)); receive(msg); };
   const sendRoom = () => all({ type: 'room', setting, players: players.map(({ id, name, state }) => ({ id, name, state })) });
@@ -67,7 +76,7 @@
     });
     const gone = () => { if (p && players.includes(p)) { players = players.filter(q => q !== p); sendRoom(); } };
     conn.on('close', gone); conn.on('error', gone);
-    conn.on('iceStateChanged', s => { if (s === 'failed' || s === 'disconnected' || s === 'closed') gone(); });
+    watch(conn, gone);
   }
   create.onclick = async () => {
     create.blur();
@@ -84,6 +93,9 @@
       sendRoom();
     });
     peer.on('connection', accept);
+    const me_ = peer, back = () => { if (peer === me_ && me_.disconnected && !me_.destroyed) me_.reconnect(); };
+    me_.on('disconnected', () => setTimeout(back, 2000));
+    document.addEventListener('visibilitychange', back);
     // mất máy chủ ghép cặp thì người đang trong phòng vẫn chơi tiếp được
     peer.on('error', () => { if (!inRoom()) fail('Không tạo được phòng, thử lại sau'); });
   };
@@ -109,7 +121,7 @@
       });
       const lost = () => { clearTimeout(timer); if (up) fail('Mất kết nối với chủ phòng'); };
       up.on('close', lost); up.on('error', lost);
-      up.on('iceStateChanged', s => { if (s === 'failed' || s === 'disconnected') lost(); });
+      watch(up, lost);
     });
     peer.on('error', e => { if (!inRoom()) { clearTimeout(timer); fail(e.type === 'peer-unavailable' ? 'Không có phòng ' + code : 'Không nối được, thử lại sau'); } });
   };
