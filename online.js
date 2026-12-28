@@ -1,6 +1,6 @@
 // Chơi online: máy các người chơi nối thẳng với nhau (qua máy chủ trung gian, xem relay.js). Chưa vào phòng thì vẫn chơi đơn như cũ.
 (() => {
-  const MAX = 4, PREFIX = 'beatdrift-cj-';
+  const VER = 'v3', MAX = 4, PREFIX = 'beatdrift-cj-';
   const LOOK = [['#ffc857', '#c2456b'], ['#5ee0ff', '#2f6fd0'], ['#c9a0ff', '#3f9b6a'], ['#ff8fb3', '#b8572b']];
   let peer = null, up = null, me = null, list = [], seenPose = 0, seq = 0, last = '';
   let players = [], nextId = 2, setting = null;   // chỉ chủ phòng dùng
@@ -16,7 +16,7 @@
   const panel = el('div'); panel.className = 'opts';
   const nameBox = field('Your name', 10, panel), create = el('button', 'Create room', panel);
   const codeBox = field('Room code', 5, panel), join = el('button', 'Join room', panel);
-  const info = el('span', 'Chơi đơn (hoặc tạo phòng để chơi cùng bạn)', panel);
+  const info = el('span', 'Chơi đơn (hoặc tạo phòng để chơi cùng bạn) · online ' + VER, panel);
   const copy = el('button', 'Copy invite link', panel); copy.hidden = true;
   const table = el('p', '', panel); table.style.cssText = 'flex-basis:100%;margin:0;white-space:pre-line';
   document.querySelector('h1').after(panel);
@@ -53,6 +53,14 @@
     }, 10000);
   });
 
+  // không để đứng im: lỗi gì cũng hiện ra màn hình
+  function open(id) {
+    try {
+      if (!window.mqtt || !window.Peer) throw new Error('thiếu file, hãy tải lại trang');
+      return new Peer(id, window.BD_PEER);
+    } catch (e) { fail('Lỗi (' + VER + '): ' + e.message); return null; }
+  }
+
   // ---- chủ phòng ----
   const all = msg => { players.forEach(p => p.conn && p.conn.open && p.conn.send(msg)); receive(msg); };
   const sendRoom = () => all({ type: 'room', setting, players: players.map(({ id, name, state }) => ({ id, name, state })) });
@@ -85,7 +93,7 @@
     if (!await pickAvatar('Tạo phòng')) return lock(false); info.textContent = 'Đang tạo phòng...';
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const code = Array.from({ length: 5 }, () => abc[Math.random() * abc.length | 0]).join('');
-    peer = new Peer(PREFIX + code, window.BD_PEER);
+    if (!(peer = open(PREFIX + code))) return;
     peer.on('open', () => {
       me = 1; nextId = 2; codeBox.value = code; copy.hidden = false; enter();
       players = [{ id: 1, name: myName(), state: { av: myAv } }];
@@ -97,7 +105,7 @@
     me_.on('disconnected', () => setTimeout(back, 2000));
     document.addEventListener('visibilitychange', back);
     // mất máy chủ ghép cặp thì người đang trong phòng vẫn chơi tiếp được
-    peer.on('error', () => { if (!inRoom()) fail('Không tạo được phòng, thử lại sau'); });
+    peer.on('error', () => { if (!inRoom()) fail('Không tạo được phòng (không tới được máy chủ, ' + VER + ')'); });
   };
 
   // ---- khách ----
@@ -109,7 +117,7 @@
     lock(true);
     if (!await pickAvatar('Vào phòng')) return lock(false);
     info.textContent = 'Đang nối vào phòng ' + code + '...';
-    peer = new Peer(window.BD_PEER);
+    if (!(peer = open())) return;
     const timer = setTimeout(() => { if (!inRoom()) fail('Không nối được, thử đổi mạng (vd phát 4G)'); }, 20000);
     peer.on('open', () => {
       up = peer.connect(PREFIX + code, { reliable: true });
