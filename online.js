@@ -1,4 +1,4 @@
-// Chơi online: máy các người chơi nối thẳng với nhau (WebRTC, qua PeerJS). Chưa vào phòng thì vẫn chơi đơn như cũ.
+// Chơi online: máy các người chơi nối thẳng với nhau (qua máy chủ trung gian, xem relay.js). Chưa vào phòng thì vẫn chơi đơn như cũ.
 (() => {
   const MAX = 4, PREFIX = 'beatdrift-cj-';
   const LOOK = [['#ffc857', '#c2456b'], ['#5ee0ff', '#2f6fd0'], ['#c9a0ff', '#3f9b6a'], ['#ff8fb3', '#b8572b']];
