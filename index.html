@@ -33,7 +33,7 @@ p{color:var(--dim);line-height:1.7}
   <label><span>Scroll speed: <b id="sv"></b></span><input id="speed" type="range" min="140" max="1200" step="20" value="240"></label>
   <label><span>Audio offset: <b id="ov"></b></span><input id="off" type="range" min="-200" max="300" step="10" value="0"></label>
   <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option><option value="volcano">Volcano</option><option value="amduong">Suối Âm Dương</option><option value="hotrang">Hồ Trăng</option><option value="hoason">Hoa Sơn</option><option value="bienlam">Bờ Biển Lam</option><option value="langnang">Làng Nắng Vàng</option><option value="vangogh">Starry Night (Van Gogh)</option></select></label>
-  <button id="avatar">Avatar</button><button id="start">Start</button><button id="pause">Pause</button>
+  <button id="avatar">Avatar</button><button id="top">🏆 High scores</button><button id="start">Start</button><button id="pause">Pause</button>
 </div>
 <div class="opts" id="presets" role="group" aria-label="Speed presets">
   <button data-v="240">x1</button><button data-v="360">x1.5</button><button data-v="480">x2</button><button data-v="720">x3</button><button data-v="960">x4</button><button data-v="1200">x5</button>
@@ -1544,7 +1544,7 @@ function draw(){
     if(combo>1)text(combo+' COMBO',465,188,18,'#c6ff5e');
     g.fillStyle='#c6ff5e';g.fillRect(0,0,720*Math.max(0,Math.min(1,s/songEnd)),4);
     if(s<0&&st==='play')text(Math.min(4,Math.ceil(-s/beat)),139,220,60,'#fff');
-    if(st==='play'&&s>songEnd+.6){st='end';clearInterval(timer)}
+    if(st==='play'&&s>songEnd+.6){st='end';clearInterval(timer);saveScore()}
   }
   if(st==='menu'||st==='pause'||st==='end'||st==='fail'){
     g.fillStyle='rgba(23,11,43,.8)';g.fillRect(0,0,720,400);
@@ -1602,11 +1602,73 @@ addEventListener('keydown',e=>{const m=/^(Digit|Numpad)([1-6])$/.exec(e.code);if
 try{const m=localStorage.getItem('nt-map');if(['club','beach','school','street','roof','tet','sky','castle','winter','inari'].includes(m))$('map').value=m}catch(e){}
 $('map').onchange=e=>{try{localStorage.setItem('nt-map',e.target.value)}catch(x){}e.target.blur()};
 $('start').onclick=e=>{e.target.blur();start()};
+// bảng điểm cao: top 10 cho mỗi bài + độ khó, mỗi tên giữ điểm tốt nhất
+const TOP={
+  data:[],changed:null,
+  clean(r){
+    if(!r||typeof r.n!=='string')return null;
+    const n=r.n.trim().slice(0,10),int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
+    if(!n||!int(r.s,1e7)||!r.s||!int(r.g,$('song').options.length-1)||!int(r.d,3)||!int(r.c,1e5))return null;
+    return{n,s:r.s,g:r.g,d:r.d,c:r.c,f:r.f?1:0};
+  },
+  merge(list){
+    const best=new Map(),boards=new Map();
+    for(const raw of this.data.concat(Array.isArray(list)?list.slice(0,1000):[])){
+      const r=this.clean(raw);if(!r)continue;
+      const k=r.g+'|'+r.d+'|'+r.n.toLowerCase(),o=best.get(k);
+      if(!o||r.s>o.s)best.set(k,r);
+    }
+    for(const r of best.values()){const k=r.g*4+r.d;if(!boards.has(k))boards.set(k,[]);boards.get(k).push(r)}
+    this.data=[...boards.keys()].sort((a,b)=>a-b).flatMap(k=>boards.get(k).sort((a,b)=>b.s-a.s||(a.n<b.n?-1:1)).slice(0,10));
+    try{localStorage.setItem('bd-top',JSON.stringify(this.data))}catch(e){}
+  },
+  list(g,d){return this.data.filter(r=>r.g===g&&r.d===d)}
+};
+try{TOP.merge(JSON.parse(localStorage.getItem('bd-top')))}catch(e){}
+function topDialog(html){
+  const d=document.createElement('dialog');
+  d.style.cssText='font:inherit;background:#1c1433;color:#f4ecff;border:1px solid #6b55a8;border-radius:12px;padding:18px;min-width:260px;max-width:92vw';
+  d.innerHTML=html;document.body.append(d);
+  d.addEventListener('keydown',e=>e.stopPropagation()); // phím trong hộp thoại không điều khiển game
+  d.addEventListener('close',()=>d.remove());
+  d.showModal();return d;
+}
+function showTop(){
+  if(st==='play')pause();
+  const opts=id=>[...$(id).options].map(o=>'<option value="'+o.value+'"'+(o.value===$(id).value?' selected':'')+'></option>').join('');
+  const d=topDialog('<h3 style="margin:0 0 10px">🏆 High scores</h3><p style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px"><select class="g" style="max-width:100%">'+opts('song')+'</select><select class="d">'+opts('diff')+'</select></p><table style="width:100%;border-collapse:collapse"></table><p style="margin:12px 0 0;text-align:right"><button class="x">Đóng</button></p>');
+  const g_=d.querySelector('.g'),df=d.querySelector('.d');
+  for(const [el,id] of [[g_,'song'],[df,'diff']])[...el.options].forEach((o,i)=>o.textContent=$(id).options[i].textContent);
+  const fill=()=>{
+    const t=d.querySelector('table');t.textContent='';
+    const rows=TOP.list(+g_.value,+df.value);
+    if(!rows.length){t.insertRow().insertCell().textContent='Chưa có ai. Chơi hết một bài để ghi tên.';return}
+    rows.forEach((r,i)=>{const tr=t.insertRow();[i+1,r.n+(r.f?' ★':''),r.s,'combo '+r.c].forEach((v,j)=>{const c=tr.insertCell();c.textContent=v;c.style.cssText='padding:3px 6px;'+(j>1?'text-align:right;':'')+(i?'':'color:#ffc857;font-weight:700')})});
+  };
+  g_.onchange=df.onchange=fill;fill();
+  d.querySelector('.x').onclick=()=>d.close();
+  TOP.changed=()=>{if(d.isConnected)fill()};
+}
+function saveScore(){ // gọi ngay khi hết bài (hết HP thì không tính)
+  const r={s:score,g:+$('song').value,d:+$('diff').value,c:best,f:fullCombo()?1:0};
+  if(!r.s)return;
+  const rows=TOP.list(r.g,r.d);
+  if(rows.length>=10&&r.s<=rows[9].s)return;
+  let name='';try{name=localStorage.getItem('bd-name')||''}catch(e){}
+  const add=n=>{TOP.merge([{...r,n}]);if(TOP.publish)TOP.publish()};
+  if(name){add(name);return}
+  setTimeout(()=>{
+    const d=topDialog('<h3 style="margin:0 0 8px">🏆 Lọt bảng điểm cao!</h3><form method="dialog"><label>Tên của mày <input maxlength="10" style="font:inherit;width:9em"></label><p style="margin:8px 0;max-width:30ch">'+(TOP.publish?'Tên và điểm sẽ hiện cho mọi người chơi bản online.':'Chỉ lưu trên máy này.')+'</p><button value="ok">Ghi tên</button> <button value="no">Bỏ qua</button></form>');
+    d.addEventListener('close',()=>{const n=d.querySelector('input').value.trim();if(d.returnValue==='ok'&&n){try{localStorage.setItem('bd-name',n)}catch(e){}add(n)}});
+  },900);
+}
+$('top').onclick=e=>{e.target.blur();showTop()};
 $('pause').onclick=e=>{e.target.blur();pause()};
 draw();
 </script>
 
-<script src="mqtt.min.js?v=11"></script>
-<script src="relay.js?v=11"></script>
-<script src="online.js?v=11"></script>
+<script src="mqtt.min.js?v=12"></script>
+<script src="relay.js?v=12"></script>
+<script src="board.js?v=12"></script>
+<script src="online.js?v=12"></script>
 </html>

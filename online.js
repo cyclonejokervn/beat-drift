@@ -1,6 +1,6 @@
 // Chơi online: máy các người chơi nối thẳng với nhau (qua máy chủ trung gian, xem relay.js). Chưa vào phòng thì vẫn chơi đơn như cũ.
 (() => {
-  const VER = 'v11', MAX = 4, PREFIX = 'beatdrift-cj-';
+  const VER = 'v12', MAX = 4, PREFIX = 'beatdrift-cj-';
   const LOOK = [['#ffc857', '#c2456b'], ['#5ee0ff', '#2f6fd0'], ['#c9a0ff', '#3f9b6a'], ['#ff8fb3', '#b8572b']];
   let peer = null, up = null, me = null, list = [], seenPose = 0, seq = 0, last = '';
   let players = [], nextId = 2, setting = null;   // chỉ chủ phòng dùng
@@ -16,6 +16,8 @@
   const panel = el('div'); panel.className = 'opts';
   const nameBox = field('Your name', 10, panel), create = el('button', 'Create room', panel);
   const codeBox = field('Room code', 5, panel), join = el('button', 'Join room', panel);
+  try { nameBox.value = localStorage.getItem('bd-name') || ''; } catch (e) {}
+  nameBox.addEventListener('change', () => { try { localStorage.setItem('bd-name', nameBox.value.trim()); } catch (e) {} });
   const info = el('span', 'Chơi đơn (hoặc tạo phòng để chơi cùng bạn) · online ' + VER, panel);
   const copy = el('button', 'Copy invite link', panel); copy.hidden = true;
   const table = el('p', '', panel); table.style.cssText = 'flex-basis:100%;margin:0;white-space:pre-line';
