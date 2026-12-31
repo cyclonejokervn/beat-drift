@@ -32,7 +32,7 @@ p{color:var(--dim);line-height:1.7}
   <label>Difficulty<select id="diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option><option value="3" selected>Expert</option></select></label>
   <label><span>Scroll speed: <b id="sv"></b></span><input id="speed" type="range" min="140" max="1200" step="20" value="240"></label>
   <label><span>Audio offset: <b id="ov"></b></span><input id="off" type="range" min="-200" max="300" step="10" value="0"></label>
-  <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option><option value="volcano">Volcano</option><option value="amduong">Suối Âm Dương</option><option value="hotrang">Hồ Trăng</option><option value="hoason">Hoa Sơn</option><option value="bienlam">Bờ Biển Lam</option><option value="langnang">Làng Nắng Vàng</option><option value="vangogh">Starry Night (Van Gogh)</option><option value="vongxuyen">Vong Xuyên Bỉ Ngạn</option><option value="tudang">Đằng Nguyệt Uyển</option></select></label>
+  <label>Stage<select id="map"><option value="club">Neon Club</option><option value="beach">Sunset Beach</option><option value="school">Haunted Classroom</option><option value="street">Night Street</option><option value="roof">Rainy Rooftop</option><option value="tet">Tết Schoolyard</option><option value="sky">Sky Palace</option><option value="castle">Medieval Castle</option><option value="winter">Frozen Keep</option><option value="inari">Inari Shrine</option><option value="volcano">Volcano</option><option value="amduong">Suối Âm Dương</option><option value="hotrang">Hồ Trăng</option><option value="hoason">Hoa Sơn</option><option value="bienlam">Bờ Biển Lam</option><option value="langnang">Làng Nắng Vàng</option><option value="vangogh">Starry Night (Van Gogh)</option><option value="vongxuyen">Vong Xuyên Bỉ Ngạn</option><option value="tudang">Đằng Nguyệt Uyển</option><option value="vuonmua">Vườn Mưa Đầu Hạ</option></select></label>
   <button id="avatar">Avatar</button><button id="top">🏆 High scores</button><button id="start">Start</button><button id="pause">Pause</button>
 </div>
 <div class="opts" id="presets" role="group" aria-label="Speed presets">
@@ -1180,12 +1180,96 @@ function moonGarden(){
   }
   g.restore();
 }
+// vườn mưa đầu hạ
+function makeLeaves(seed,colors){ // vẽ sẵn một tán lá phong
+  const c=document.createElement('canvas');c.width=320;c.height=220;const x=c.getContext('2d'),r=rng(seed);x.scale(2,2);
+  for(let i=0;i<150;i++){
+    const a=r()*6.283,d=Math.sqrt(r()),px=80+Math.cos(a)*d*68,py=55+Math.sin(a)*d*42,z=5+r()*5;
+    x.save();x.translate(px,py);x.rotate(r()*6.283);x.fillStyle=colors[Math.min(colors.length-1,Math.floor((1-(py-10)/90)*colors.length*.6+r()*colors.length*.5))]||colors[0];
+    x.beginPath();for(let k=0;k<10;k++){const q=k*Math.PI/5,l=k%2?z*.34:z*(k===6?.55:1);x[k?'lineTo':'moveTo'](Math.cos(q)*l,Math.sin(q)*l)}x.fill();x.restore();
+  }
+  return c;
+}
+const LEAF=[makeLeaves(5,['#245c3c','#3f8a4c','#79bd5a','#b8e07a']),makeLeaves(17,['#1b4a38','#2f7048','#58a053','#96cf66']),makeLeaves(31,['#16352f','#21503c','#316b48','#4a8a55'])];
+function canopy(i,x,y,z,a){g.save();g.translate(x,y);g.rotate(a);g.drawImage(LEAF[i],-80*z,-55*z,160*z,110*z);g.restore()}
+function vuonmua(s,on,bp,hit,T){
+  const t=(performance.now()-mfAt)/1000,sun=t>=0&&t<4.5?Math.min(1,t*1.2,(4.5-t)*1.2):0; // đạt mốc combo thì trời hửng
+  const glow=(x,y,r,c)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,c);gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)};
+  box(280,0,440,250,fade(0,250,'#8fb4ba','#d6e8d4'));
+  glow(520,40,190,'rgba(255,252,225,'+(.55+sun*.45)+')');
+  for(let i=0;i<11;i++)canopy(2,290+i*43,165+rnd(i+600)*30,.55+rnd(i+601)*.25,0); // rừng phía xa
+  g.fillStyle='rgba(200,225,220,.38)';g.fillRect(280,110,440,130); // màn hơi nước
+  for(let i=0;i<9;i++)canopy(1,285+i*55,212+rnd(i+610)*14,.42+rnd(i+611)*.16,0);
+  // hồ
+  box(280,224,440,92,fade(224,316,'#7fae9c','#2f625c'));
+  for(let i=0;i<10;i++){const x=300+rnd(i+620)*400,y=232+rnd(i+621)*52;line('rgba(225,245,225,.28)',1.5,x,y,x+10+Math.sin(T+i)*6,y)}
+  for(let i=0;i<22;i++){const u=(T*.9+rnd(i+630))%1,x=290+rnd(i+631+Math.floor(T*.9+rnd(i+630)))*420,y=232+rnd(i+632)*66; // vòng mưa
+    g.strokeStyle='rgba(235,250,245,'+(1-u)*(.75-sun*.6)+')';g.lineWidth=1.1;g.beginPath();g.ellipse(x,y,2+u*15,(2+u*15)*.3,0,0,7);g.stroke()}
+  // cầu gỗ ziczac
+  const planks=[[292,262],[372,246],[452,262],[532,246],[612,262],[708,250]];
+  for(let i=0;i<5;i++){const [ax,ay]=planks[i],[bx,by]=planks[i+1];
+    poly('#8a6a4c',ax,ay,bx,by,bx,by+9,ax,ay+9);poly('#b89268',ax,ay,bx,by,bx,by+3,ax,ay+3);
+    box(ax-2,ay+8,5,18,'#4f3b2c');
+    for(let k=1;k<6;k++){const u=k/6;line('#6c5038',1,ax+(bx-ax)*u,ay+(by-ay)*u,ax+(bx-ax)*u,ay+(by-ay)*u+9)}}
+  // hoa diên vĩ
+  const iris=(x,y,z,i)=>{const sw=Math.sin(T*1.3+i)*3*z;
+    for(const d of [-1,0,1]){g.strokeStyle='#3d7a45';g.lineWidth=3*z;g.beginPath();g.moveTo(x+d*5*z,y);g.quadraticCurveTo(x+d*9*z,y-22*z,x+d*14*z+sw,y-(36-Math.abs(d)*8)*z);g.stroke()}
+    line('#4d8a4a',2*z,x,y,x+sw,y-44*z);
+    g.save();g.translate(x+sw,y-46*z);g.scale(z,z);
+    for(const [a,l,c] of [[2.4,11,'#6a56c8'],[-2.4,11,'#6a56c8'],[3.14,9,'#7d6ad8'],[.75,10,'#9d8cf0'],[-.75,10,'#9d8cf0'],[0,11,'#b9abff']]){g.save();g.rotate(a);g.fillStyle=c;g.beginPath();g.ellipse(0,-l*.7,3.6,l*.75,0,0,7);g.fill();g.restore()}
+    dot(0,0,2.2,'#ffe27a');g.restore()};
+  for(let i=0;i<9;i++){const l=i<5;iris(l?290+i*17:628+(i-5)*24,286+rnd(i+640)*18,.7+rnd(i+641)*.35,i)}
+  // sân lát đá
+  poly('#52685c',280,304,420,296,580,300,720,292,720,400,280,400);
+  g.fillStyle='#8a9a8c';g.beginPath();g.ellipse(500,354,158,49,0,0,7);g.fill();
+  for(let i=0;i<16;i++){g.fillStyle=['#9aab9c','#7e9083','#a8b7a8'][i%3];g.beginPath();g.ellipse(382+rnd(i+650)*236,326+rnd(i+651)*54,17+rnd(i)*11,6.5,0,0,7);g.fill()}
+  g.fillStyle='rgba(215,240,235,'+(.16+hit*.12)+')';g.beginPath();g.ellipse(470,350,70,10,0,0,7);g.fill(); // vũng nước phản chiếu
+  clearSky(sun);
+  // tán lá trước mặt
+  for(let i=0;i<9;i++){const side=i<5?-1:1,k=i<5?i:i-5,x=500+side*(222-k*38),y=k?-4+rnd(i+660)*14:40;canopy(k%2,x+Math.sin(T*.8+i)*3,y,1.05-k*.1,side*(.2-k*.04)+Math.sin(T*1.1+i)*.035)}
+  canopy(0,296,108,.7,.3+Math.sin(T)*.04);canopy(1,710,122,.75,-.3+Math.sin(T*.9)*.04);
+  // mưa, ngớt dần khi trời hửng
+  for(let i=0;i<110*(1-sun*.85);i++){const x=280+((rnd(i+670)*470+T*30)%470)-20,y=((rnd(i+671)*420+T*(330+rnd(i)*130))%420)-20;line('rgba(235,248,255,'+(.22+rnd(i+672)*.3)+')',1,x,y,x-3,y+15)}
+  for(let i=0;i<8;i++){const u=(T*.75+rnd(i+680))%1;dot(292+rnd(i+681)*416,40+rnd(i+682)*40+u*u*230,1.8,'rgba(225,250,255,'+(.9-u*.6)+')')} // giọt đọng rơi từ lá
+}
+// mốc combo: nắng xuyên mây, cầu vồng, lá bay, chuồn chuồn, cá quẫy
+function clearSky(sun){
+  const t=(performance.now()-mfAt)/1000,T=performance.now()/1000,n=mfLv;
+  if(!sun)return;
+  g.save();g.globalAlpha=sun;
+  for(let i=0;i<6;i++){const x=330+i*70+Math.sin(T*.7+i)*12;poly('rgba(255,246,200,'+(.16+.08*Math.sin(T*2+i))+')',x+60,0,x+88,0,x+12,330,x-42,330)}
+  if(n>1){ // cầu vồng hiện dần từ trái sang phải
+    const end=Math.PI+Math.PI*Math.min(1,t/1.3);g.lineWidth=7;
+    ['#ff8a8a','#ffc27a','#fff08a','#a8e890','#8ad8ff','#9aa8ff','#c9a0ff'].forEach((c,i)=>{g.globalAlpha=sun*.6;g.strokeStyle=c;g.beginPath();g.arc(500,262,196-i*7,Math.PI,end);g.stroke()});
+    g.globalAlpha=sun;
+  }
+  for(let i=0;i<34+n*8;i++){ // lá xanh cuốn theo gió
+    const a=i*.6+t*1.8,r=Math.min(1,t/1.5)*(50+rnd(i+690)*200);
+    g.save();g.translate(500+Math.cos(a)*r,180+Math.sin(a)*r*.45+rnd(i+691)*40-20);g.rotate(a*1.3+T*4);g.fillStyle=['#7fc95c','#b8e07a','#4a9a52'][i%3];
+    g.beginPath();g.moveTo(-7,0);g.quadraticCurveTo(0,-5,8,0);g.quadraticCurveTo(0,5,-7,0);g.fill();g.restore();
+  }
+  for(let i=0;i<40;i++)dot(285+rnd(i+700)*430,40+((rnd(i+701)*260-t*18)%260+260)%260,.8+Math.pow(.5+.5*Math.sin(T*5+i),3)*2.2,'#fffbe0'); // giọt nước lấp lánh
+  for(let i=0;i<Math.min(7,2+n);i++){ // chuồn chuồn
+    const q=T*(.9+i*.08)+i*1.9,x=500+Math.sin(q)*(110+i*16),y=150+i*17+Math.sin(q*2.3)*30,d=Math.cos(q)>0?1:-1,f=Math.sin(T*40+i)*.3;
+    g.save();g.translate(x,y);g.scale(d,1);g.fillStyle='rgba(235,250,255,.75)';
+    for(const [dx,a] of [[1,-.5-f],[-4,-.95-f],[1,.5+f],[-4,.95+f]]){g.save();g.translate(dx,0);g.rotate(a);g.beginPath();g.ellipse(-9,0,10,2.6,0,0,7);g.fill();g.restore()}
+    line(i%2?'#e8603a':'#3aa8d8',2.6,-16,1,4,0);dot(5,0,3,i%2?'#b83a20':'#1f6f9a');g.restore();
+  }
+  if(n>2)for(let i=0;i<2;i++){ // cá chép quẫy khỏi mặt hồ
+    const u=(t-.3-i*.9)/1.2;if(u<=0||u>=1)continue;
+    const d=i?-1:1,x=500+d*(-150+u*130),y=282-Math.sin(u*Math.PI)*105;
+    g.save();g.translate(x,y);g.scale(d,1);g.rotate(Math.atan(-Math.cos(u*Math.PI)*2.2));
+    g.fillStyle='#ff8a4a';g.beginPath();g.ellipse(0,0,20,7.5,0,0,7);g.fill();poly('#ff8a4a',-16,0,-32,-10,-28,0,-32,10);poly('#fff3e8',-6,-6,6,-7,2,1);dot(13,-2,1.8,'#2a1a10');g.restore();
+    for(let k=0;k<9;k++){const a=k*.7;dot(500+d*-150+Math.cos(a)*u*34,282-Math.sin(a)*u*50+u*u*40,2.2*(1-u),'#e8fbff')}
+  }
+  g.restore();
+}
 function stage(s,on){
   const map=$('map').value;
   if(map==='club')return club(s,on);
   const bp=on?beatPos(s):0,hit=on?Math.pow(1-((bp%1)+1)%1,3):0;
   g.save();g.beginPath();g.rect(280,0,440,400);g.clip();
-  ({beach,school,street,roof,tet,sky,castle,winter,inari,volcano,amduong,hotrang,hoason,bienlam,langnang,vangogh:starrynight,vongxuyen,tudang})[map](s,on,bp,hit,performance.now()/1000);
+  ({beach,school,street,roof,tet,sky,castle,winter,inari,volcano,amduong,hotrang,hoason,bienlam,langnang,vangogh:starrynight,vongxuyen,tudang,vuonmua})[map](s,on,bp,hit,performance.now()/1000);
   g.restore();
 }
 // ---- trang phục nhân vật (tự vẽ): mỗi món chọn riêng ----
@@ -1512,7 +1596,7 @@ function troupe(s,P){
 }
 // mỗi 50 combo: hiệu ứng riêng của từng map, combo càng cao càng dày
 let mile=0,mfAt=-1e9,mfLv=1,mfNum=50;
-const MFNAME={tudang:'TỬ ĐẰNG NGUYỆT VŨ',vongxuyen:'BỈ NGẠN HOA KHAI',club:'DISCO FEVER',beach:'DOLPHIN SPLASH',school:'GHOST PARTY',street:'SKY LANTERNS',roof:'RAINBOW STORM',tet:'PHÁO VÀ LÌ XÌ',sky:'DRAGON FIRE',castle:'ROYAL FEAST',winter:'AURORA BELLS',inari:'FOXFIRE NIGHT',volcano:'CHIM LỬA XUẤT THẾ',amduong:'BĂNG HỎA SONG LONG',hotrang:'SEN TRĂNG NỞ',hoason:'MAI HOA KIẾM TRẬN',bienlam:'TRIỀU SỨA SÁNG',langnang:'NGƯỜI VỀ THẮP ĐÈN',vangogh:'TRỜI SAO CUỘN XOÁY'};
+const MFNAME={vuonmua:'MƯA TẠNH NẮNG LÊN',tudang:'TỬ ĐẰNG NGUYỆT VŨ',vongxuyen:'BỈ NGẠN HOA KHAI',club:'DISCO FEVER',beach:'DOLPHIN SPLASH',school:'GHOST PARTY',street:'SKY LANTERNS',roof:'RAINBOW STORM',tet:'PHÁO VÀ LÌ XÌ',sky:'DRAGON FIRE',castle:'ROYAL FEAST',winter:'AURORA BELLS',inari:'FOXFIRE NIGHT',volcano:'CHIM LỬA XUẤT THẾ',amduong:'BĂNG HỎA SONG LONG',hotrang:'SEN TRĂNG NỞ',hoason:'MAI HOA KIẾM TRẬN',bienlam:'TRIỀU SỨA SÁNG',langnang:'NGƯỜI VỀ THẮP ĐÈN',vangogh:'TRỜI SAO CUỘN XOÁY'};
 const rnd=i=>{const v=Math.sin(i*127.1)*43758.5;return v-Math.floor(v)};
 function mileFx(P){
   if(combo<mile)mile=Math.floor(combo/50)*50;
@@ -1568,6 +1652,7 @@ function mileFx(P){
     box(280,0,440,400,'rgba(100,220,255,'+Math.max(0,.35-t*.8)+')');
     for(let i=0;i<22*n;i++){const u=(t*.6+rnd(i+1040))%1;dot(290+rnd(i+1041)*420+Math.sin(t*3+i)*14,390-u*360,1.2+rnd(i+1042)*2,'rgba(170,240,255,'+(1-u)+')')}
   }else if(map==='langnang'){ // mọi hiệu ứng được vẽ cùng nền để không che nhân vật
+  }else if(map==='vuonmua'){ // hiệu ứng vẽ trong clearSky(), phía sau nhân vật
   }else if(map==='tudang'){ // hiệu ứng vẽ trong moonGarden(), phía sau nhân vật
   }else if(map==='vongxuyen'){ // hiệu ứng vẽ trong bingan(), phía sau nhân vật
   }else if(map==='vangogh'){ // hiệu ứng được vẽ cùng nền để không che nhân vật
@@ -1845,8 +1930,8 @@ $('pause').onclick=e=>{e.target.blur();pause()};
 draw();
 </script>
 
-<script src="mqtt.min.js?v=14"></script>
-<script src="relay.js?v=14"></script>
-<script src="board.js?v=14"></script>
-<script src="online.js?v=14"></script>
+<script src="mqtt.min.js?v=15"></script>
+<script src="relay.js?v=15"></script>
+<script src="board.js?v=15"></script>
+<script src="online.js?v=15"></script>
 </html>
