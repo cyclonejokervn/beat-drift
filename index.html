@@ -2030,8 +2030,11 @@ function saveScore(){ // gọi ngay khi hết bài (hết HP thì không tính)
   const add=n=>{TOP.merge([{...r,n}]);if(TOP.publish)TOP.publish()};
   if(name){add(name);return}
   setTimeout(()=>{
-    const d=topDialog('<h3 style="margin:0 0 8px">🏆 Lọt bảng điểm cao!</h3><form method="dialog"><label>Tên của mày <input maxlength="10" style="font:inherit;width:9em"></label><p style="margin:8px 0;max-width:30ch">'+(TOP.publish?'Tên và điểm sẽ hiện cho mọi người chơi bản online.':'Chỉ lưu trên máy này.')+'</p><button value="ok">Ghi tên</button> <button value="no">Bỏ qua</button></form>');
-    d.addEventListener('close',()=>{const n=d.querySelector('input').value.trim();if(d.returnValue==='ok'&&n){try{localStorage.setItem('bd-name',n)}catch(e){}add(n)}});
+    const d=topDialog('<h3 style="margin:0 0 8px">🏆 Lọt bảng điểm cao!</h3><div><label>Tên của mày <input maxlength="10" style="font:inherit;width:9em"></label><p style="margin:8px 0;max-width:30ch">'+(TOP.publish?'Tên và điểm sẽ hiện cho mọi người chơi bản online.':'Chỉ lưu trên máy này.')+'</p><button type="button" class="ok">Ghi tên</button> <button type="button" class="no">Bỏ qua</button></div>');
+    const box=d.querySelector('input'),ok=()=>{if(box.value.trim())d.close('ok');else box.focus()};
+    d.querySelector('.ok').onclick=ok;d.querySelector('.no').onclick=()=>d.close('no');
+    box.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};
+    d.addEventListener('close',()=>{const n=box.value.trim();if(d.returnValue==='ok'&&n){try{localStorage.setItem('bd-name',n)}catch(e){}add(n)}});
   },900);
 }
 $('top').onclick=e=>{e.target.blur();showTop()};
@@ -2039,8 +2042,8 @@ $('pause').onclick=e=>{e.target.blur();pause()};
 draw();
 </script>
 
-<script src="mqtt.min.js?v=18"></script>
-<script src="relay.js?v=18"></script>
-<script src="board.js?v=18"></script>
-<script src="online.js?v=18"></script>
+<script src="mqtt.min.js?v=19"></script>
+<script src="relay.js?v=19"></script>
+<script src="board.js?v=19"></script>
+<script src="online.js?v=19"></script>
 </html>
