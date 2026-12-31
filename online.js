@@ -1,6 +1,6 @@
 // Chơi online: máy các người chơi nối thẳng với nhau (qua máy chủ trung gian, xem relay.js). Chưa vào phòng thì vẫn chơi đơn như cũ.
 (() => {
-  const VER = 'v17', MAX = 4, PREFIX = 'beatdrift-cj-';
+  const VER = 'v18', MAX = 4, PREFIX = 'beatdrift-cj-';
   const LOOK = [['#ffc857', '#c2456b'], ['#5ee0ff', '#2f6fd0'], ['#c9a0ff', '#3f9b6a'], ['#ff8fb3', '#b8572b']];
   let peer = null, up = null, me = null, list = [], seenPose = 0, seq = 0, last = '';
   let players = [], nextId = 2, setting = null;   // chỉ chủ phòng dùng
@@ -33,7 +33,7 @@
   const myName = () => nameBox.value.trim() || 'Player';
   const lock = on => { for (const e of [create, join, nameBox, codeBox]) e.disabled = on; };
   const ready = () => {
-    if (!sunBuf && sunBuf !== false) { info.textContent = 'Đang nạp nhạc, bấm lại sau vài giây'; return false; }
+    if (Object.keys(BUFS).length < Object.keys(MP3S).length) { info.textContent = 'Đang nạp nhạc, bấm lại sau vài giây'; return false; }
     if (st === 'play') { info.textContent = 'Chơi xong bài này rồi hãy vào phòng'; return false; }
     return true;
   };
